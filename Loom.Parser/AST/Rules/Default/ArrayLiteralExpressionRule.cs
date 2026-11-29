@@ -2,7 +2,7 @@ using static Loom.Parser.Tokenizer.Token;
 
 namespace Loom.Parser.AST.Rules.Default;
 
-public record ArrayLiteralNode(List<ExpressionNode> Elements) : ExpressionNode
+public record ArrayLiteralNode(List<ExpressionNode> Elements) : LiteralExpressionNode
 {
     /// <inheritdoc/>
     public override IEnumerable<ASTNode> Children => Elements;

@@ -4,7 +4,7 @@ using static Loom.Parser.Tokenizer.Token;
 namespace Loom.Parser.AST.Rules.Default;
 
 /// <summary> An integer literal. </summary>
-public record NumberLiteralNode(int Value) : ExpressionNode
+public record NumberLiteralNode(int Value) : LiteralExpressionNode
 {
     /// <inheritdoc/>
     public override IEnumerable<ASTNode> Children => Enumerable.Empty<ASTNode>();

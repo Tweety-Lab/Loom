@@ -2,7 +2,7 @@
 
 namespace Loom.Parser.AST.Rules.Default;
 
-public record RangeExpressionNode(ExpressionNode Start, ExpressionNode End) : ExpressionNode
+public record RangeExpressionNode(ExpressionNode Start, ExpressionNode End) : LiteralExpressionNode
 {
     /// <inheritdoc/>
     public override IEnumerable<ASTNode> Children => [Start, End];

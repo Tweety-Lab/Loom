@@ -6,7 +6,7 @@ namespace Loom.Parser.AST.Rules.Default;
 /// <summary>
 /// A character literal, holding the Unicode scalar value it represents.
 /// </summary>
-public record CharacterLiteralNode(int Value) : ExpressionNode
+public record CharacterLiteralNode(int Value) : LiteralExpressionNode
 {
     /// <inheritdoc/>
     public override IEnumerable<ASTNode> Children => Enumerable.Empty<ASTNode>();

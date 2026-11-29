@@ -6,7 +6,7 @@ namespace Loom.Parser.AST.Rules.Default;
 /// <summary>
 /// A boolean literal, holding the value it represents.
 /// </summary>
-public record BooleanLiteralNode(bool Value) : ExpressionNode
+public record BooleanLiteralNode(bool Value) : LiteralExpressionNode
 {
     /// <inheritdoc/>
     public override IEnumerable<ASTNode> Children => Enumerable.Empty<ASTNode>();
