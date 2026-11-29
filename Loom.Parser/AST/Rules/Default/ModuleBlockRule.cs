@@ -53,7 +53,7 @@ public class ModuleBlockRule : BlockRule
             return true;
         }
 
-        if (TypeRule.IsTypeName(Parser.Reader.Peek(offset).Type))
+        if (Parser.Reader.Peek(offset).Type == TokenType.Identifier)
         {
             offset = TypeRule.SkipType(Parser.Reader, offset);
 

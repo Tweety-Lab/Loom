@@ -12,9 +12,7 @@ public record ArraySizeSpecifierNode(Token? Size) : ASTNode
 public record TypeNode(Token Base, List<Token> Modifiers, TypeArgumentListNode? TypeArguments = null, ArraySizeSpecifierNode? ArraySize = null) : ASTNode, IModifiableNode
 {
     /// <inheritdoc/>
-    public override IEnumerable<ASTNode> Children =>
-        (TypeArguments is not null ? new ASTNode[] { TypeArguments } : Enumerable.Empty<ASTNode>())
-        .Concat(ArraySize is not null ? new ASTNode[] { ArraySize } : Enumerable.Empty<ASTNode>());
+    public override IEnumerable<ASTNode> Children => (TypeArguments is not null ? new ASTNode[] { TypeArguments } : Enumerable.Empty<ASTNode>()).Concat(ArraySize is not null ? new ASTNode[] { ArraySize } : Enumerable.Empty<ASTNode>());
 }
 
 [ParserRule]
@@ -28,7 +26,7 @@ public class TypeRule : ParserRule<TypeNode>
     {
         var modifiers = Parser.Reader.ExpectMany(t => TokenRegistry.IsTypeModifier(t.Type));
 
-        var type = Parser.Reader.ExpectAny(t => IsTypeName(t.Type)); // type
+        var type = Parser.Reader.Expect(TokenType.Identifier); // type
 
         TypeArgumentListNode? typeArguments = null;
         if (Parser.Reader.Check(TokenType.Less))
@@ -48,8 +46,6 @@ public class TypeRule : ParserRule<TypeNode>
         return new TypeNode(type, modifiers, typeArguments, arraySize);
     }
 
-    public static bool IsTypeName(TokenType type) => type == TokenType.Identifier || TokenRegistry.IsBuiltInType(type);
-
     public static int SkipModifiers(TokenReader reader, int offset)
     {
         while (TokenRegistry.IsModifier(reader.Peek(offset).Type))
@@ -60,7 +56,7 @@ public class TypeRule : ParserRule<TypeNode>
 
     public static int SkipType(TokenReader reader, int offset)
     {
-        if (!IsTypeName(reader.Peek(offset).Type))
+        if (reader.Peek(offset).Type != TokenType.Identifier)
             return offset;
 
         offset++;

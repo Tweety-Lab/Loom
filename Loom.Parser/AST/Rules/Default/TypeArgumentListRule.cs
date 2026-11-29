@@ -44,7 +44,7 @@ public class TypeArgumentListRule : ParserRule<TypeArgumentListNode>
         var start = offset;
         offset++;
 
-        while (TypeRule.IsTypeName(reader.Peek(offset).Type))
+        while (reader.Peek(offset).Type == TokenType.Identifier)
         {
             offset = TypeRule.SkipType(reader, offset);
 

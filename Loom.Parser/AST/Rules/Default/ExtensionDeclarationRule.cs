@@ -23,7 +23,7 @@ public class ExtensionDeclarationRule : TypeMemberParserRule
 
         Parser.Reader.Expect(TokenType.Extension); // extension
 
-        var typeName = Parser.Reader.ExpectAny(t => TypeRule.IsTypeName(t.Type)); // type
+        var typeName = Parser.Reader.Expect(TokenType.Identifier); // type
         var typeParameters = Parser.Reader.Check(TokenType.Less) ? RunRule<TypeParameterListRule, TypeParameterListNode>() : Parser.Empty(new TypeParameterListNode([]));
         var inheritance = Parser.Reader.Check(TokenType.Colon) ? RunRule<InheritanceListRule, InheritanceListNode>() : Parser.Empty(new InheritanceListNode([]));
 

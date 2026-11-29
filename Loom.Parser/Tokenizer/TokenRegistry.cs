@@ -21,9 +21,6 @@ public static class TokenRegistry
     public static IReadOnlySet<Token.TokenType> MemberModifiers => memberModifiers;
     public static IReadOnlySet<Token.TokenType> TypeModifiers => typeModifiers;
 
-    /// <summary> All currently registered built-in types. </summary>
-    public static IReadOnlySet<Token.TokenType> BuiltInTypes => builtInTypes;
-
     /// <summary> All currently registered operators. </summary>
     public static IReadOnlySet<Token.TokenType> Operators => operators;
 
@@ -33,7 +30,6 @@ public static class TokenRegistry
     private static readonly HashSet<Token.TokenType> modifiers = new();
     private static readonly HashSet<Token.TokenType> memberModifiers = new();
     private static readonly HashSet<Token.TokenType> typeModifiers = new();
-    private static readonly HashSet<Token.TokenType> builtInTypes = new();
     private static readonly HashSet<Token.TokenType> operators = new();
 
     static TokenRegistry()
@@ -61,9 +57,6 @@ public static class TokenRegistry
                     typeModifiers.Add(type);
             }
 
-            if (field.IsDefined(typeof(TypeAttribute)))
-                builtInTypes.Add(type);
-
             if (field.IsDefined(typeof(OperatorAttribute)))
                 operators.Add(type);
         }
@@ -76,6 +69,5 @@ public static class TokenRegistry
     public static bool IsModifier(Token.TokenType type) => modifiers.Contains(type);
     public static bool IsMemberModifier(Token.TokenType type) => memberModifiers.Contains(type);
     public static bool IsTypeModifier(Token.TokenType type) => typeModifiers.Contains(type);
-    public static bool IsBuiltInType(Token.TokenType type) => builtInTypes.Contains(type);
     public static bool IsOperator(Token.TokenType type) => operators.Contains(type);
 }

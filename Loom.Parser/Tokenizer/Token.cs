@@ -21,12 +21,6 @@ public sealed class ModifierAttribute : Attribute
 }
 
 /// <summary>
-/// Marks a <see cref="Token.TokenType"/> as a built-in type.
-/// </summary>
-[AttributeUsage(AttributeTargets.Field)]
-public sealed class TypeAttribute : Attribute { }
-
-/// <summary>
 /// Marks a <see cref="Token.TokenType"/> as an overloadable operator.
 /// </summary>
 [AttributeUsage(AttributeTargets.Field)]
@@ -172,14 +166,6 @@ public class Token
 
         [Keyword("return")] Return,
         [Keyword("new")] New,
-
-        [Keyword("void"), Type] Void,
-        [Keyword("i32"), Type] I32,
-        [Keyword("i64"), Type] I64,
-        [Keyword("iptr"), Type] IPtr,
-        [Keyword("bool"), Type] Bool,
-        [Keyword("char"), Type] Char,
-        [Keyword("byte"), Type] Byte,
 
         EOF
     }
