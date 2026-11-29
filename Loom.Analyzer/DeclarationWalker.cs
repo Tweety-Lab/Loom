@@ -211,15 +211,15 @@ internal class DeclarationWalker : ASTVisitor
             long next = 0;
             foreach (var member in node.Body.Contents.OfType<EnumMemberNode>())
             {
-                long value = member.Value ?? next;
-                if (value > int.MaxValue)
+                var valueLiteral = member.Value ?? new NumberLiteralNode(next > int.MaxValue ? 0 : (int)next);
+                if (!valueLiteral.TryGetValue<int>(out var value))
                     value = 0;
 
                 var constant = new FieldSymbol(member.Name.Text)
                 {
                     Type = symbol,
                     IsStatic = true,
-                    ConstantValue = (int)value,
+                    ConstantValue = valueLiteral,
                     ContainingType = symbol,
                     Accessibility = MemberAccessibility.Public,
                     DeclaringNode = member,
@@ -229,7 +229,7 @@ internal class DeclarationWalker : ASTVisitor
                 CurrentTable.Define(constant);
                 symbol.Members = [.. symbol.Members, constant];
                 Context.Bind(member, constant);
-                next = value + 1;
+                next = (long)value + 1;
             }
         }, symbol);
     }

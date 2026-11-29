@@ -157,7 +157,7 @@ internal sealed class SymbolTextBuilder(IClassifiedTextBackend backend)
     {
         ClassifiedTextBuilder builder = new ClassifiedTextBuilder(backend);
         TypeSymbol enumType = symbol.ContainingType!;
-        int value = (int)symbol.ConstantValue!;
+        int value = symbol.ConstantValue?.TryGetValue<int>(out var constantValue) == true ? constantValue : 0;
 
         builder.EnumName(enumType.Name).Punctuation(".").FieldName(symbol.Name).Punctuation(" = ").Text(value.ToString(System.Globalization.CultureInfo.InvariantCulture));
 

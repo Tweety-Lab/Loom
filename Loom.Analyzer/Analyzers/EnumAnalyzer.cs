@@ -19,9 +19,10 @@ public class EnumAnalyzer : Analyzer
     {
         var names = new HashSet<string>();
         long next = 0;
+
         foreach (var member in node.Body.Contents.OfType<EnumMemberNode>())
         {
-            long value = member.Value ?? next;
+            long value = member.Value?.TryGetValue<int>(out var explicitValue) == true ? explicitValue : next;
             if (value > int.MaxValue)
             {
                 Context.DiagnosticContext?.Report(EnumValueOutOfRange, member.Name.Location);

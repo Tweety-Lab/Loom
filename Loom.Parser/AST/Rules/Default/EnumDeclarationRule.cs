@@ -5,10 +5,10 @@ using Loom.Common.Diagnostics;
 
 namespace Loom.Parser.AST.Rules.Default;
 
-public record EnumMemberNode(Token Name, int? Value = null) : ASTNode(Span.FromToken(Name))
+public record EnumMemberNode(Token Name, NumberLiteralNode? Value = null) : ASTNode(Span.FromToken(Name))
 {
     /// <inheritdoc/>
-    public override IEnumerable<ASTNode> Children => Enumerable.Empty<ASTNode>();
+    public override IEnumerable<ASTNode> Children => Value is null ? Enumerable.Empty<ASTNode>() : [Value];
 }
 
 public record EnumDeclarationNode(Token Name, BlockNode Body, List<Token> Modifiers) : ASTNode, ITypeDeclarationNode
@@ -39,7 +39,7 @@ public class EnumDeclarationRule : TypeMemberParserRule
         while (!Parser.Reader.Check(TokenType.RBrace))
         {
             var memberName = Parser.Reader.Expect(TokenType.Identifier);
-            int? value = null;
+            NumberLiteralNode? value = null;
             if (Parser.Reader.Match(TokenType.Equals))
             {
                 var sign = Parser.Reader.Match(TokenType.Minus) ? "-" : "";
@@ -50,7 +50,7 @@ public class EnumDeclarationRule : TypeMemberParserRule
                     throw new ParseFailureException(number, "Invalid enum value.");
                 }
 
-                value = parsed;
+                value = new NumberLiteralNode(parsed);
             }
             members.Add(new EnumMemberNode(memberName, value));
 

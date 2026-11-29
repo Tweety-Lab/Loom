@@ -1,3 +1,5 @@
+using Loom.Parser.AST.Rules.Default;
+
 namespace Loom.Analyzer.Symbols;
 
 /// <summary>
@@ -17,10 +19,10 @@ public class FieldSymbol : MemberSymbol
     /// <summary> Whether this field belongs to the type rather than an instance. </summary>
     public bool IsStatic { get; internal set; }
 
-    /// <summary> The compile-time value, or null if not a constant. </summary>
-    public int? ConstantValue { get; internal set; } // TODO: Support more constant types
+    /// <summary> The compile-time literal value, or null if not a constant. </summary>
+    public LiteralExpressionNode? ConstantValue { get; internal set; }
 
-    public bool IsConstant => ConstantValue.HasValue;
+    public bool IsConstant => ConstantValue != null;
 
     /// <summary> Initializes a field declaration. </summary>
     public FieldSymbol(string name) : base(name) { }
