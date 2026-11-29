@@ -79,9 +79,19 @@ internal class TypeWalker : ASTWalker
         return null;
     }
 
-    private static TypeSymbol? ResolveArgumentType(ExpressionNode argument, List<ExpressionNode> arguments, IEnumerable<MethodSymbol> candidates)
+    private static TypeSymbol? ResolveArgumentType(ExpressionNode argument, IReadOnlyList<ExpressionNode> arguments, IEnumerable<MethodSymbol> candidates)
     {
-        int index = arguments.IndexOf(argument);
+        // Hacky
+        int index = -1;
+        for (int i = 0; i < arguments.Count; i++)
+        {
+            if (arguments[i] == argument)
+            {
+                index = i;
+                break;
+            }
+        }
+
         var types = candidates.Where(method => method.Parameters.Count == arguments.Count).Select(method => method.Parameters[index].Type).OfType<TypeSymbol>().ToArray();
 
         return types is [var first, ..] && types.All(type => TypeConversions.IsIdentical(first, type)) ? first : null;

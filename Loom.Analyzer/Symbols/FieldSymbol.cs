@@ -21,7 +21,6 @@ public class FieldSymbol : MemberSymbol
 
     /// <summary> The compile-time literal value, or null if not a constant. </summary>
     public LiteralExpressionNode? ConstantValue { get; internal set; }
-
     public bool IsConstant => ConstantValue != null;
 
     /// <summary> Initializes a field declaration. </summary>

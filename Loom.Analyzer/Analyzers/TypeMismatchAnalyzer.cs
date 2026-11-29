@@ -105,7 +105,7 @@ public class TypeMismatchAnalyzer : Analyzer
                 Check(array.ElementType, element);
     }
 
-    private void CheckArguments(IEnumerable<ParameterSymbol>? parameters, List<ExpressionNode> arguments)
+    private void CheckArguments(IEnumerable<ParameterSymbol>? parameters, IReadOnlyList<ExpressionNode> arguments)
     {
         if (parameters == null)
             return;

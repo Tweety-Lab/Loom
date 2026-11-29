@@ -50,13 +50,13 @@ internal static class OverloadResolver
     public static SymbolInfo ResolveAdditionOperator(AnalysisContext context, BinaryExpressionNode node)
     {
         var candidates = AdditionOperatorCandidates(context, node);
-        var call = new CallExpressionNode(node.Left, new TypeArgumentListNode([]), [node.Left, node.Right]);
+        var call = new CallExpressionNode(node.Left, new TypeArgumentListNode([]), new ArgumentListNode([node.Left, node.Right]));
         var (best, tied) = Best(context, call, candidates);
 
         return best == null || tied ? SymbolInfo.OfCandidates(candidates) : SymbolInfo.OfCandidates(candidates).Resolved(best);
     }
 
-    public static OverloadFailure? DiagnoseAdditionOperator(AnalysisContext context, BinaryExpressionNode node) => Diagnose(context, new CallExpressionNode(node.Left, new TypeArgumentListNode([]), [node.Left, node.Right]), AdditionOperatorCandidates(context, node));
+    public static OverloadFailure? DiagnoseAdditionOperator(AnalysisContext context, BinaryExpressionNode node) => Diagnose(context, new CallExpressionNode(node.Left, new TypeArgumentListNode([]), new ArgumentListNode([node.Left, node.Right])), AdditionOperatorCandidates(context, node));
 
     /// <summary> Finds static index operators on the receiver's type. </summary>
     public static IReadOnlyList<MethodSymbol> IndexOperatorCandidates(AnalysisContext context, ArrayAccessExpressionNode node) => context.ExpressionTypes.TryGetValue(node.Receiver, out var type) ? type.Members.OfType<MethodSymbol>().Where(method => method is { Kind: MethodSymbol.MethodKind.Operator, Name: ".[]", IsStatic: true, Arity: 0 }).ToArray() : [];
@@ -65,7 +65,7 @@ internal static class OverloadResolver
     public static SymbolInfo ResolveIndexOperator(AnalysisContext context, ArrayAccessExpressionNode node)
     {
         var candidates = IndexOperatorCandidates(context, node);
-        var call = new CallExpressionNode(node.Receiver, new TypeArgumentListNode([]), [node.Receiver, node.Index]);
+        var call = new CallExpressionNode(node.Receiver, new TypeArgumentListNode([]), new ArgumentListNode([node.Receiver, node.Index]));
         var (best, tied) = Best(context, call, candidates);
 
         return best == null || tied ? SymbolInfo.None : SymbolInfo.OfCandidates(candidates).Resolved(best);
@@ -91,7 +91,7 @@ internal static class OverloadResolver
     }
 
     /// <summary> Reports invalid or ambiguous static index operator invocations. </summary>
-    public static OverloadFailure? DiagnoseIndexOperator(AnalysisContext context, ArrayAccessExpressionNode node) => Diagnose(context, new CallExpressionNode(node.Receiver, new TypeArgumentListNode([]), [node.Receiver, node.Index]), IndexOperatorCandidates(context, node));
+    public static OverloadFailure? DiagnoseIndexOperator(AnalysisContext context, ArrayAccessExpressionNode node) => Diagnose(context, new CallExpressionNode(node.Receiver, new TypeArgumentListNode([]), new ArgumentListNode([node.Receiver, node.Index])), IndexOperatorCandidates(context, node));
 
     /// <summary> Reports why a call resolved to no method, or <see langword="null"/> when it resolved to one. </summary>
     public static OverloadFailure? Diagnose(AnalysisContext context, CallExpressionNode node) => Diagnose(context, node, Candidates(context, node.Callee));

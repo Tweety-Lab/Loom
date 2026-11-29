@@ -2,10 +2,10 @@ using static Loom.Parser.Tokenizer.Token;
 
 namespace Loom.Parser.AST.Rules.Default;
 
-public record CallExpressionNode(ExpressionNode Callee, TypeArgumentListNode TypeArguments, List<ExpressionNode> Arguments) : ExpressionNode(Callee.Span)
+public record CallExpressionNode(ExpressionNode Callee, TypeArgumentListNode TypeArguments, ArgumentListNode Arguments) : ExpressionNode(Callee.Span)
 {
     /// <inheritdoc/>
-    public override IEnumerable<ASTNode> Children => Arguments.Cast<ASTNode>().Prepend(TypeArguments).Prepend(Callee);
+    public override IEnumerable<ASTNode> Children => [Callee, TypeArguments, Arguments];
 }
 
 [ParserRule]
@@ -27,21 +27,8 @@ public class CallExpressionRule : ParserRule<CallExpressionNode>
         // Type Arguments
         var typeArguments = Parser.Reader.Check(TokenType.Less) ? RunRule<TypeArgumentListRule, TypeArgumentListNode>() : Parser.Empty(new TypeArgumentListNode([]));
 
-        Parser.Reader.Expect(TokenType.LParen); // (
+        var arguments = RunRule<ArgumentListRule, ArgumentListNode>();
 
-        // Arguments
-        var args = new List<ExpressionNode>();
-        if (Parser.Reader.Peek(0).Type != TokenType.RParen)
-        {
-            args.Add(Parser.GetRule<ExpressionRule>().Parse());
-
-            while (Parser.Reader.Match(TokenType.Comma))
-                args.Add(Parser.GetRule<ExpressionRule>().Parse());
-        }
-
-        Parser.Reader.Expect(TokenType.RParen); // )
-
-        return new CallExpressionNode(target, typeArguments, args);
+        return new CallExpressionNode(target, typeArguments, arguments);
     }
 }
-
