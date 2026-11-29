@@ -6,6 +6,9 @@ public record DefaultExpressionNode(TypeNode? Type = null) : LiteralExpressionNo
 {
     /// <inheritdoc/>
     public override IEnumerable<ASTNode> Children => Type is null ? [] : [Type];
+
+    /// <inheritdoc/>
+    protected override object? GetValue() => null; // TODO
 }
 
 [ParserRule]

@@ -6,6 +6,9 @@ public record ArrayLiteralNode(List<ExpressionNode> Elements) : LiteralExpressio
 {
     /// <inheritdoc/>
     public override IEnumerable<ASTNode> Children => Elements;
+
+    /// <inheritdoc/>
+    protected override object? GetValue() => null; // TODO:
 }
 
 [ParserRule]

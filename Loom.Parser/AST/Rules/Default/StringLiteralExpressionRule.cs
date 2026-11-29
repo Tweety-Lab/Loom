@@ -7,6 +7,9 @@ public record StringLiteralNode(int[] Value) : LiteralExpressionNode
 {
     /// <inheritdoc/>
     public override IEnumerable<ASTNode> Children => Enumerable.Empty<ASTNode>();
+
+    /// <inheritdoc/>
+    protected override object? GetValue() => Value;
 }
 
 [ParserRule]

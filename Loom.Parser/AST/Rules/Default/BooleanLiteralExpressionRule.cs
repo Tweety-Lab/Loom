@@ -10,6 +10,9 @@ public record BooleanLiteralNode(bool Value) : LiteralExpressionNode
 {
     /// <inheritdoc/>
     public override IEnumerable<ASTNode> Children => Enumerable.Empty<ASTNode>();
+
+    /// <inheritdoc/>
+    protected override object? GetValue() => Value;
 }
 
 [ParserRule]

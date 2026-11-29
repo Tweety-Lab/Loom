@@ -1,8 +1,30 @@
+using System.Diagnostics.CodeAnalysis;
 using static Loom.Parser.Tokenizer.Token;
 
 namespace Loom.Parser.AST.Rules.Default;
 
-public abstract record LiteralExpressionNode : ExpressionNode { }
+public abstract record LiteralExpressionNode : ExpressionNode
+{
+    /// <summary> Attempts to get the compile time value of this literal. </summary>
+    public bool TryGetValue<T>([NotNullWhen(true)] out T? value)
+    {
+        value = default(T);
+
+        object? attempt = GetValue();
+        if (attempt == null)
+            return false;
+
+        if (attempt.GetType() != typeof(T))
+            return false;
+
+        value = (T)attempt;
+
+        return true;
+    }
+
+    /// <summary> Gets the compile time value of this literal. </summary>
+    protected abstract object? GetValue();
+}
 
 
 [ParserRule]

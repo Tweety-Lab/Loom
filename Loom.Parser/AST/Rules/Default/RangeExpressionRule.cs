@@ -6,6 +6,9 @@ public record RangeExpressionNode(ExpressionNode Start, ExpressionNode End) : Li
 {
     /// <inheritdoc/>
     public override IEnumerable<ASTNode> Children => [Start, End];
+
+    /// <inheritdoc/>
+    protected override object? GetValue() => null; // TODO
 }
 
 [ParserRule]
