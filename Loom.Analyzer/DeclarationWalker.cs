@@ -102,7 +102,7 @@ internal class DeclarationWalker : ASTVisitor
     [Visitor]
     public void Visit(TypeParameterNode node)
     {
-        var symbol = new TypeParameterSymbol(node.BaseName)
+        var symbol = new TypeParameterSymbol(node.Name.Text)
         {
             DeclaringSymbol = CurrentSymbol,
             Ordinal = (CurrentSymbol as IGenericSymbol)?.TypeParameters.Count ?? 0

@@ -3,10 +3,8 @@ using static Loom.Parser.Tokenizer.Token;
 
 namespace Loom.Parser.AST.Rules.Default;
 
-public record TypeParameterNode(Token Token) : ASTNode(Span.FromToken(Token))
+public record TypeParameterNode(Token Name) : ASTNode(Span.FromToken(Name))
 {
-    public string BaseName => Token.Text;
-
     /// <inheritdoc/>
     public override IEnumerable<ASTNode> Children => Enumerable.Empty<ASTNode>();
 }

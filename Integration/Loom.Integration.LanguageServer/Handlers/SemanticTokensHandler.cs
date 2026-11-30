@@ -127,7 +127,7 @@ internal sealed class SemanticTokensHandler(ParsedDocumentStore documents, Docum
         OperatorDeclarationNode declaration => declaration.Operator,
         PropertyDeclarationNode declaration => declaration.Name,
         ParameterNode parameter => parameter.Name,
-        TypeParameterNode parameter => parameter.Token,
+        TypeParameterNode parameter => parameter.Name,
         TypeNode type => type.Base,
         LocalDeclarationStatementNode declaration => declaration.Variable.Name,
         IdentifierNameNode identifier => identifier.Token,

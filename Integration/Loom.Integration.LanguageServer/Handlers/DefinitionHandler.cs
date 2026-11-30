@@ -26,7 +26,7 @@ internal sealed class DefinitionHandler(ParsedDocumentStore documents, DocumentA
             TypeNode type => type.Base,
             IdentifierNameNode identifier => identifier.Token,
             ITypeDeclarationNode declaration => declaration.Name,
-            TypeParameterNode parameter => parameter.Token,
+            TypeParameterNode parameter => parameter.Name,
             MethodDeclarationNode method => method.Name,
             PropertyDeclarationNode property => property.Name,
             _ => null
@@ -62,7 +62,7 @@ internal sealed class DefinitionHandler(ParsedDocumentStore documents, DocumentA
         var targetName = declaringNode switch
         {
             ITypeDeclarationNode declaration => declaration.Name,
-            TypeParameterNode parameter => parameter.Token,
+            TypeParameterNode parameter => parameter.Name,
             _ => null
         };
 
