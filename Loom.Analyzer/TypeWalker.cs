@@ -2,6 +2,7 @@
 using Loom.Parser.AST;
 using Loom.Parser.AST.Rules.Default;
 using System.Diagnostics.CodeAnalysis;
+using System.Xml.Linq;
 
 namespace Loom.Analyzer;
 
@@ -152,7 +153,7 @@ internal class TypeWalker : ASTWalker
         var type = symbol switch
         {
             LocalVariableSymbol local => local.Type,
-            MethodSymbol => TypeResolver.Resolve(Context, node, "Function"),
+            MethodSymbol method => ResolveFuncType(node, method),
             FieldSymbol field => field.Type,
             PropertySymbol property => property.Type,
             ParameterSymbol parameter => parameter.Type,
@@ -175,7 +176,7 @@ internal class TypeWalker : ASTWalker
 
         var member = receiverType.Members.FirstOrDefault(m => m.Name == node.Name.BaseName);
 
-        if (member is MethodSymbol method && TypeResolver.Resolve(Context, node, "Function") is { } function && (receiverIsValue || method.IsStatic))
+        if (member is MethodSymbol method && ResolveFuncType(node, method) is { } function && (receiverIsValue || method.IsStatic))
             Context.ExpressionTypes[node] = function;
 
         else if (member is FieldSymbol field && field.Type is { } fieldType && (receiverIsValue || field.IsStatic))
@@ -296,5 +297,16 @@ internal class TypeWalker : ASTWalker
             }) as ArrayTypeSymbol;
 
         return array != null;
+    }
+
+    private TypeSymbol? ResolveFuncType(ASTNode context, MethodSymbol method)
+    {
+        if (TypeResolver.Resolve(Context, context, "void") is not { } voidType)
+            return null;
+
+        if (TypeResolver.Resolve(Context, context, "Function") is not { Arity: 1 } funcType)
+            return null;
+
+        return funcType.Construct(voidType);
     }
 }

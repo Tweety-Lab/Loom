@@ -3,10 +3,10 @@ using static Loom.Parser.Tokenizer.Token;
 
 namespace Loom.Parser.AST.Rules.Default;
 
-public record TypeParameterNode(Token Name) : ASTNode(Span.FromToken(Name))
+public record TypeParameterNode(Token Name, TypeConstraintListNode Constraints) : ASTNode(Span.FromToken(Name))
 {
     /// <inheritdoc/>
-    public override IEnumerable<ASTNode> Children => Enumerable.Empty<ASTNode>();
+    public override IEnumerable<ASTNode> Children => Constraints.Cast<ASTNode>() ?? Enumerable.Empty<ASTNode>();
 }
 
 public record TypeParameterListNode : ListNode<TypeParameterNode>
@@ -32,8 +32,9 @@ public class TypeParameterListRule : ParserRule<TypeParameterListNode>
             do
             {
                 var name = Parser.Reader.Expect(TokenType.Identifier); // name
+                var constraints = Parser.Reader.Check(TokenType.Colon) ? RunRule<TypeConstraintListRule, TypeConstraintListNode>() : Parser.Empty(new TypeConstraintListNode([]));
 
-                typeParameters.Add(new TypeParameterNode(name));
+                typeParameters.Add(new TypeParameterNode(name, constraints));
             }
             while (Parser.Reader.Match(TokenType.Comma));
         }
@@ -55,6 +56,15 @@ public class TypeParameterListRule : ParserRule<TypeParameterListNode>
         while (reader.Peek(offset).Type == TokenType.Identifier)
         {
             offset++;
+
+            if (reader.Peek(offset).Type == TokenType.Colon)
+            {
+                offset++;
+                if (reader.Peek(offset).Type == TokenType.Allows)
+                    offset++;
+
+                offset = TypeRule.SkipType(reader, offset);
+            }
 
             if (reader.Peek(offset).Type != TokenType.Comma)
                 break;

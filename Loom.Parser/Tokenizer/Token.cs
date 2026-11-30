@@ -135,6 +135,7 @@ public class Token
         [Keyword("class")] Class,
         [Keyword("enum")] Enum,
         [Keyword("attribute")] Attribute,
+        [Keyword("allows")] Allows,
         [Keyword("interface")] Interface,
         [Keyword("extension")] Extension,
         [Keyword("operator")] Operator,

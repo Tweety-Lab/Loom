@@ -1,8 +1,8 @@
 module Standard
 {
 	/// @brief Represents a reusable, callable block of code.
-	/// @remark This type represents a function that returns 'void' and takes no arguments.
-	export struct Function
+	/// @remark This type represents a function that returns the specified type.
+	export struct Function<T : allows void>
 	{
 		iptr pointer = default;
 
@@ -12,6 +12,6 @@ module Standard
 		}
 
 		/// @brief Invokes the function.
-		public extern void Invoke();
+		public extern unique T Invoke();
 	}
 }

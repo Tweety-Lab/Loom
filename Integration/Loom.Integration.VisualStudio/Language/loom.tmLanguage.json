@@ -232,6 +232,10 @@
         {
           "name": "keyword.operator.expression.loom",
           "match": "\\b(?:sizeof|default)\\b"
+        },
+        {
+          "name": "keyword.other.constraint.loom",
+          "match": "\\ballows\\b"
         }
       ]
     },
