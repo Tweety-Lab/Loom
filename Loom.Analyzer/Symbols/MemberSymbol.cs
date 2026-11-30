@@ -5,8 +5,11 @@ namespace Loom.Analyzer.Symbols;
 /// </summary>
 public abstract class MemberSymbol : Symbol, IAccessibleSymbol
 {
-    /// <summary> The type through which this member is viewed, or null for a module-level method. </summary>
+    /// <summary> The type through which this member is viewed or null for a module-level method. </summary>
     public TypeSymbol? ContainingType { get; internal set; }
+
+    /// <summary> The extension through which this member is viewed or null for a non-extension method. </summary>
+    public ExtensionSymbol? ContainingExtension { get; internal set; }
 
     /// <inheritdoc/>
     public MemberAccessibility Accessibility { get; internal set; }

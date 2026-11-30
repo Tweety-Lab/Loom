@@ -47,6 +47,7 @@ internal class DeclarationWalker : ASTVisitor
     {
         var symbol = new MethodSymbol(node.Name.Text, MethodSymbol.MethodKind.Method);
         symbol.ContainingType = CurrentSymbol as TypeSymbol;
+        symbol.ContainingExtension = CurrentSymbol as ExtensionSymbol;
         symbol.IsStatic = node.HasModifier(Parser.Tokenizer.Token.TokenType.Static);
         symbol.IsExported = node.HasModifier(Parser.Tokenizer.Token.TokenType.Export);
         symbol.IsExtern = node.HasModifier(Parser.Tokenizer.Token.TokenType.Extern);
@@ -158,6 +159,7 @@ internal class DeclarationWalker : ASTVisitor
 
         if (CurrentSymbol is MethodSymbol method)
             method.Parameters = [.. method.Parameters, paramSymbol];
+
         VisitChildren(node);
     }
 

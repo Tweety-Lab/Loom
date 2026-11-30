@@ -122,7 +122,7 @@ public class InaccessibleSymbolAnalyzer : Analyzer
 
     private void CheckExported(ASTNode node, Symbol symbol)
     {
-        if (symbol.DeclaringNode == null || symbol is MemberSymbol { ContainingType: not null })
+        if (symbol.DeclaringNode == null || symbol is MemberSymbol { ContainingType: not null } || symbol is MemberSymbol { ContainingExtension: not null})
             return;
 
         ModuleNode? usageModuleNode = Context.FirstAncestorOrSelf<ModuleNode>(node);

@@ -159,8 +159,7 @@ public class AnalysisContext
     /// <summary> Gets the <see cref="SymbolInfo"/> bound to <paramref name="node"/>. </summary>
     public SymbolInfo GetSymbol(ASTNode node)
     {
-        if (node is IdentifierNameNode && GetParent(node) is MemberAccessExpressionNode access
-            && ReferenceEquals(access.Name, node))
+        if (node is IdentifierNameNode && GetParent(node) is MemberAccessExpressionNode access && ReferenceEquals(access.Name, node))
             return GetSymbol(access);
 
         if (node is IdentifierNameNode or MemberAccessExpressionNode && GetParent(node) is CallExpressionNode call && ReferenceEquals(call.Callee, node) && Symbols.TryGetValue(call, out var invocation))
@@ -175,10 +174,40 @@ public class AnalysisContext
         if (node is MemberAccessExpressionNode member)
         {
             var receiverType = ExpressionTypes.TryGetValue(member.Receiver, out var receiver) ? receiver : GetSymbol(member.Receiver).Symbol as TypeSymbol;
-            return SymbolInfo.OfCandidates(receiverType?.Members.Where(m => m.Name == member.Name.BaseName) ?? []);
+            var members = receiverType?.Members.Where(candidate => candidate.Name == member.Name.BaseName).ToArray() ?? [];
+            if (members.Length > 0 || receiverType == null)
+                return SymbolInfo.OfCandidates(members);
+
+            return SymbolInfo.OfCandidates(GetVisibleExtensions(member)
+                .Where(extension => extension.BaseType is { } baseType && TypeConversions.IsIdentical(baseType, receiverType))
+                .SelectMany(extension => extension.Members)
+                .Where(candidate => candidate.Name == member.Name.BaseName));
         }
 
         return SymbolInfo.None;
+    }
+
+    private IEnumerable<ExtensionSymbol> GetVisibleExtensions(ASTNode node)
+    {
+        var seen = new HashSet<ExtensionSymbol>();
+
+        for (var binder = GetBinder(node); binder != null; binder = binder.Parent)
+            foreach (var extension in binder.Symbols.OfType<ExtensionSymbol>())
+                if (seen.Add(extension))
+                    yield return extension;
+
+        if (FirstAncestorOrSelf<ProgramNode>(node) is not { } program)
+            yield break;
+
+        foreach (var import in program.Imports)
+        {
+            if (GetSymbol(import.ModuleName).Symbol is not ModuleSymbol { DeclaringNode: ModuleNode module } || !Binders.TryGetValue(module, out var moduleBinder))
+                continue;
+
+            foreach (var extension in moduleBinder.Symbols.OfType<ExtensionSymbol>())
+                if (seen.Add(extension))
+                    yield return extension;
+        }
     }
 
     /// <summary> Binds <paramref name="node"/> to the single <paramref name="symbol"/> its name declares. </summary>

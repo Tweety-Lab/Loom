@@ -176,7 +176,7 @@ internal class TypeWalker : ASTWalker
         if (receiverType == null)
             return;
 
-        var member = receiverType.Members.FirstOrDefault(m => m.Name == node.Name.BaseName);
+        var member = Context.GetSymbol(node).Candidates.FirstOrDefault();
 
         if (member is MethodSymbol method && ResolveFuncType(node, method) is { } function && (receiverIsValue || method.IsStatic))
             Context.ExpressionTypes[node] = function;
