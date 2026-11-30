@@ -14,7 +14,7 @@ public record ClassDeclarationNode(Token Name, TypeParameterListNode TypeParamet
 
 
 [ParserRule]
-public class ClassDeclarationRule : ParserRule<ClassDeclarationNode>
+public class ClassDeclarationRule : TypeMemberParserRule
 {
     /// <inheritdoc/>
     public ClassDeclarationRule(LoomParser parser) : base(parser) { }

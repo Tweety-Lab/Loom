@@ -1,5 +1,4 @@
 using System.Diagnostics.CodeAnalysis;
-using static Loom.Parser.Tokenizer.Token;
 
 namespace Loom.Parser.AST.Rules.Default;
 
@@ -15,59 +14,26 @@ public class ModuleBlockRule : BlockRule
     /// <inheritdoc/>
     protected override bool TryParseMember([NotNullWhen(true)] out ASTNode? node)
     {
-        var offset = TypeRule.SkipModifiers(Parser.Reader, 0);
-
-        if (Parser.Reader.Peek(offset).Type == TokenType.Struct)
-        {
-            node = RunRule<StructDeclarationRule, ASTNode>();
+        if (TryRunRule<StructDeclarationRule, ASTNode>(out node))
             return true;
-        }
 
-        if (Parser.Reader.Peek(offset).Type == TokenType.Class)
-        {
-            node = RunRule<ClassDeclarationRule, ClassDeclarationNode>();
+        if (TryRunRule<ClassDeclarationRule, ASTNode>(out node))
             return true;
-        }
 
-        if (Parser.Reader.Peek(offset).Type == TokenType.Interface)
-        {
-            node = RunRule<InterfaceDeclarationRule, ASTNode>();
+        if (TryRunRule<InterfaceDeclarationRule, ASTNode>(out node))
             return true;
-        }
 
-        if (Parser.Reader.Peek(offset).Type == TokenType.Attribute)
-        {
-            node = RunRule<AttributeDeclarationRule, ASTNode>();
+        if (TryRunRule<AttributeDeclarationRule, ASTNode>(out node))
             return true;
-        }
 
-        if (Parser.Reader.Peek(offset).Type == TokenType.Extension)
-        {
-            node = RunRule<ExtensionDeclarationRule, ASTNode>();
+        if (TryRunRule<ExtensionDeclarationRule, ASTNode>(out node))
             return true;
-        }
 
-        if (Parser.Reader.Peek(offset).Type == TokenType.Enum)
-        {
-            node = RunRule<EnumDeclarationRule, ASTNode>();
+        if (TryRunRule<EnumDeclarationRule, ASTNode>(out node))
             return true;
-        }
 
-        if (Parser.Reader.Peek(offset).Type == TokenType.Identifier)
-        {
-            offset = TypeRule.SkipType(Parser.Reader, offset);
-
-            if (Parser.Reader.Peek(offset).Type == TokenType.Identifier)
-            {
-                offset = TypeParameterListRule.SkipTypeParameters(Parser.Reader, offset + 1);
-
-                if (Parser.Reader.Peek(offset).Type == TokenType.LParen)
-                {
-                    node = RunRule<MethodDeclarationRule, ASTNode>();
-                    return true;
-                }
-            }
-        }
+        if (TryRunRule<MethodDeclarationRule, ASTNode>(out node))
+            return true;
 
         node = null;
         return false;
