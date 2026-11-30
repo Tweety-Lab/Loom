@@ -128,6 +128,7 @@ public class TypeSymbol : Symbol, IExportableSymbol, IGenericSymbol
         Class,
         Interface,
         Enum,
-        TypeParameter
+        TypeParameter,
+        Attribute
     }
 }

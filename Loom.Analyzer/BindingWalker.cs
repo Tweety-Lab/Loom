@@ -5,8 +5,7 @@ using Loom.Parser.AST.Rules.Default;
 namespace Loom.Analyzer;
 
 /// <summary>
-/// Walks the AST and binds <see cref="Symbol"/>s to <see cref="ASTNode"/>s, resolving declared types
-/// onto their symbols and binding identifier references to their symbols.
+/// Walks the AST and binds <see cref="Symbol"/>s to <see cref="ASTNode"/>s, resolving declared types onto their symbols and binding identifier references to their symbols.
 /// </summary>
 internal class BindingWalker : ASTWalker
 {
@@ -26,7 +25,7 @@ internal class BindingWalker : ASTWalker
     [Visitor]
     public void Visit(AttributeApplicationNode node)
     {
-        var candidates = Lookup(node, node.Name.Text).OfType<AttributeSymbol>().ToArray();
+        var candidates = Lookup(node, node.Name.Text).OfType<TypeSymbol>().Where(type => type.KnownType == TypeSymbol.DefaultType.Attribute).ToArray();
         if (candidates.Length == 1)
         {
             var applied = new AppliedAttributeSymbol(candidates[0], node);
@@ -108,7 +107,7 @@ internal class BindingWalker : ASTWalker
             if (moduleSymbol?.DeclaringNode is not ModuleNode moduleNode)
                 continue;
 
-            // The first module that declares the name owns it, so that an import cannot be shadowed by a later one.
+            // The first module that declares the name owns it
             if (Context.Binders[moduleNode].Lookup(node.BaseName) is { } imported)
                 return imported.Where(s => s is not ModuleSymbol);
         }
