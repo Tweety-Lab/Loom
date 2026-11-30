@@ -15,6 +15,15 @@ public abstract record LiteralExpressionNode : ExpressionNode
         return true;
     }
 
+    /// <summary> Attempts to get the compile time value of this literal. </summary>
+    public T? TryGetValue<T>()
+    {
+        if (TryGetValue<T>(out T? val))
+            return val;
+
+        return default;
+    }
+
     /// <summary> Gets the compile time value of this literal. </summary>
     protected abstract object? GetValue();
 }

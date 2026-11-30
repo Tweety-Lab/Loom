@@ -29,6 +29,8 @@ internal class BindingWalker : ASTWalker
         if (candidates.Length == 1)
         {
             var applied = new AppliedAttributeSymbol(candidates[0], node);
+            applied.Arguments = [.. node.Arguments.Select(GetConstantLiteral)];
+
             Context.Bind(node, applied);
             if (Context.FirstAncestorOrSelf<MethodDeclarationNode>(node) is { } methodNode && Context.GetSymbol(methodNode).Symbol is MethodSymbol method)
                 method.AppliedAttributes = [.. method.AppliedAttributes, applied];
@@ -36,6 +38,8 @@ internal class BindingWalker : ASTWalker
         else
             Context.Bind(node, SymbolInfo.OfCandidates(candidates));
     }
+
+    private LiteralExpressionNode? GetConstantLiteral(ExpressionNode expression) => expression is LiteralExpressionNode literal ? literal : Context.GetSymbol(expression).Symbol is FieldSymbol { ConstantValue: { } value } ? value : null;
 
     [Visitor]
     public void Visit(OperatorDeclarationNode node)

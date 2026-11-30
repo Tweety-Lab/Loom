@@ -1,3 +1,4 @@
+using Loom.Parser.AST;
 using Loom.Parser.AST.Rules.Default;
 
 namespace Loom.Analyzer.Symbols;
@@ -12,4 +13,7 @@ public sealed class AppliedAttributeSymbol(TypeSymbol attribute, AttributeApplic
 
     /// <summary> The source application. </summary>
     public AttributeApplicationNode Application { get; } = application;
+
+    /// <summary> The attribute applications arguments. </summary>
+    public IReadOnlyList<LiteralExpressionNode?> Arguments { get; internal set; } = [];
 }

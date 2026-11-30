@@ -11,7 +11,8 @@ public static class LinkageNameResolver
         if (symbol is not MethodSymbol method)
             return symbol.FullyQualifiedName;
 
-        if (method.IsExtern && !IIntrinsicEmitter.HasIntrinsicEmitter(method))
+        bool hasIntrinsicExternInfo = method.AppliedAttributes.Any(attribute => attribute.Attribute.FullyQualifiedName == "Standard::FFI::ExternInfo" && attribute.Arguments.First()?.TryGetValue<int>() == 1);
+        if (method.IsExtern && !IIntrinsicEmitter.HasIntrinsicEmitter(method) && !hasIntrinsicExternInfo)
             return method.Name;
 
         string arity = method.IsGeneric ? $"`{method.Arity}" : string.Empty;

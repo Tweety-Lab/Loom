@@ -9,7 +9,12 @@ public record MethodDeclarationNode(TypeNode ReturnType, Token Name, ParameterLi
     public DocumentCommentListNode DocumentComments { get; set; } = DocumentComments;
 
     /// <inheritdoc/>
-    public override IEnumerable<ASTNode> Children => Parameters.Concat(TypeParameters.Concat(Body is not null ? [Body] : Enumerable.Empty<ASTNode>())).Prepend(ReturnType);
+    public override IEnumerable<ASTNode> Children => Attributes
+        .Cast<ASTNode>()
+        .Concat([ReturnType])
+        .Concat(Parameters)
+        .Concat(TypeParameters)
+        .Concat(Body is not null ? [Body] : Enumerable.Empty<ASTNode>());
 }
 
 

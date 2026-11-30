@@ -60,10 +60,7 @@ internal class DeclarationWalker : ASTVisitor
 
         symbol.DeclaringNode = node;
 
-        if (symbol.IsExtern && symbol.ContainingType == null)
-            symbol.FullyQualifiedName = node.Name.Text;
-        else
-            symbol.FullyQualifiedName = BuildQualifiedName(node.Name.Text);
+        symbol.FullyQualifiedName = BuildQualifiedName(node.Name.Text);
 
         CurrentTable.Define(symbol);
 

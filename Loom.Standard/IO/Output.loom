@@ -1,8 +1,10 @@
 import Standard::Memory;
+import Standard::FFI;
 import Standard;
 
 module Standard::IO
 {
+	[ExternInfo(ExternType.C)]
 	extern void putchar(char c);
 
     /// @brief Prints a char slice to the console and appends a newline.
