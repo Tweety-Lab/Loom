@@ -21,7 +21,7 @@ public class InstanceCreationExpressionRule : ParserRule<InstanceCreationExpress
         IdentifierNameNode typeName = new IdentifierNameNode(Parser.Reader.Expect(TokenType.Identifier)); // type name
 
         IdentifierNameNode? constructorName = null;
-        if (Parser.Reader.Match(TokenType.Colon))
+        if (Parser.Reader.Match(TokenType.ColonColon))
             constructorName = new IdentifierNameNode(Parser.Reader.Expect(TokenType.Identifier));
 
         TypeArgumentListNode? typeArguments = null;

@@ -14,11 +14,11 @@ module Samples::Types
 		i32 value = counter.Read(); // 1
 
 		// Named constructors describe an alternative way to create an instance.
-		unique Counter preset = new Counter:FromValue(10);
+		unique Counter preset = new Counter::FromValue(10);
 		i32 presetValue = preset.Read(); // 10
 
 		// An interface describes the members an implementing type provides.
-		unique IReadableValue readable = new Counter:FromValue(20);
+		unique IReadableValue readable = new Counter::FromValue(20);
 		i32 interfaceValue = readable.Read(); // 20
 
 		// Enums give names to a set of related values.
@@ -49,7 +49,7 @@ module Samples::Types
 
 		public Counter() { }
 
-		public Counter:FromValue(i32 value)
+		public Counter::FromValue(i32 value)
 		{
 			Value = value;
 		}

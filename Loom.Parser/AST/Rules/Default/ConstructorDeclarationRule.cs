@@ -28,7 +28,7 @@ public class ConstructorDeclarationRule : TypeMemberParserRule
         var typeName = Parser.Reader.Expect(TokenType.Identifier); // type name
 
         Token? constructorName = null;
-        if (Parser.Reader.Match(TokenType.Colon))
+        if (Parser.Reader.Match(TokenType.ColonColon)) // ::
             constructorName = Parser.Reader.Expect(TokenType.Identifier); // constructor name
 
         var parameters = RunRule<ParameterListRule, ParameterListNode>();

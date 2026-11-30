@@ -61,7 +61,7 @@ public class UnresolvedOverloadAnalyzer : Analyzer
         if (failure is not { } reason)
             return;
 
-        var name = node.ConstructorName is { } constructorName ? $"{node.TypeName.BaseName}:{constructorName.BaseName}" : node.TypeName.BaseName;
+        var name = node.ConstructorName is { } constructorName ? $"{node.TypeName.BaseName}::{constructorName.BaseName}" : node.TypeName.BaseName;
         Context.DiagnosticContext?.Report(reason == OverloadFailure.Ambiguous ? AmbiguousOverload : NoMatchingOverload, node.ConstructorName?.Token.Location ?? node.Span.StartToken?.Location, name, node.Arguments.Count);
     }
 

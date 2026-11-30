@@ -32,7 +32,7 @@ module Samples::Main
 
         public Object() { }
 
-        public Object:FromNumber(i32 num)
+        public Object::FromNumber(i32 num)
         {
             Number = num;
         }
@@ -41,7 +41,7 @@ module Samples::Main
     /// @brief Program Entry Point.
     export i32 Main()
     {
-        unique IMyInterface obj = new Object:FromNumber(5);
+        unique IMyInterface obj = new Object::FromNumber(5);
         ref mut IMyInterface refObj = obj;
         
         obj.Test();
