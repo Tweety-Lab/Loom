@@ -10,11 +10,11 @@
   <Project Path="Loom.Common/Loom.Common.csproj" />
   <Project Path="Loom.LIR/Loom.LIR.csproj" Id="4b93f918-c573-4021-8900-f2d0a11e3ad0" />
   <Project Path="Loom.Parser/Loom.Parser.csproj" />
-  <Project Path="Loom.Samples/Loom.Samples.lmproj" Type="fb8a16cb-22d3-4b29-a4cb-1c97627660dd" Id="97d1fa5e-1eeb-4b18-8b01-6e0935778082">
+  <Project Path="Loom.Samples/Loom.Samples.lmproj" Type="fb8a16cb-22d3-4b29-a4cb-1c97627660dd" Id="42e6bba0-af57-4cd2-8cd6-1c2a45429e61">
     <Platform Project="x64" />
     <Build Project="false" />
   </Project>
-  <Project Path="Loom.Standard/Loom.Standard.lmproj" Type="fb8a16cb-22d3-4b29-a4cb-1c97627660dd" Id="2e71e1e1-6f4a-438e-8b73-349474da5fc2">
+  <Project Path="Loom.Standard/Loom.Standard.lmproj" Type="fb8a16cb-22d3-4b29-a4cb-1c97627660dd" Id="f3666b83-15f9-419c-acc4-6a8c2ab48429">
     <Platform Project="x64" />
     <Build Project="false" />
   </Project>

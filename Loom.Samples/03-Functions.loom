@@ -1,5 +1,6 @@
 import Standard::IO;
 import Standard::Memory;
+import Standard;
 
 module Samples::Functions
 {
@@ -17,6 +18,10 @@ module Samples::Functions
 
 		// A function returning 'void' performs work without returning a value.
 		PrintGreeting();
+
+		// The Function<T...> type can be used to store a function in a variable.
+		Function<void, bool> dynamicFunc = TryPrint;
+		dynamicFunc.Invoke(true);
 	}
 
 	/// @brief Returns the sum of two numbers.
@@ -43,5 +48,11 @@ module Samples::Functions
 	export void PrintGreeting()
 	{
 		println("Hello from a Loom function!");
+	}
+
+	export void TryPrint(bool shouldPrint)
+	{
+		if (shouldPrint == true)
+			println("Hello from dynamic function!");
 	}
 }

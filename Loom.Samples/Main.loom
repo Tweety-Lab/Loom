@@ -73,17 +73,9 @@ module Samples::Main
         unique Vector<i32> vec = [10, 3, 6, 64, 12];
 
         OptionalPrint(PrintType.Print);
-
-        Function<void, i32, i32> myFunc = AddTwo;
-        myFunc.Invoke(10, 20);
         
         return obj.Number;
     }
-
-    /// @brief Adds two numbers together in memory.
-    /// @remark This is an extern method provided intrinsicly by the Loom compiler.
-    [ExternInfo(ExternType.Intrinsic)]
-    export extern void AddTwo(i32 a, i32 b);
 
     export void OptionalPrint(PrintType type)
     {
