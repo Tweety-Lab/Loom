@@ -2,7 +2,7 @@ module Standard
 {
 	/// @brief Represents a reusable, callable block of code.
 	/// @remark This type represents a function that returns the specified type.
-	export struct Function<T : allows void>
+	export struct Function<ReturnT : allows void>
 	{
 		iptr pointer = default;
 
@@ -12,6 +12,36 @@ module Standard
 		}
 
 		/// @brief Invokes the function.
-		public extern unique T Invoke();
+		public extern unique ReturnT Invoke();
+	}
+
+	/// @brief Represents a reusable, callable block of code.
+	/// @remark This type represents a function that returns the specified type and takes one argument.
+	export struct Function<ReturnT : allows void, Arg0T>
+	{
+		iptr pointer = default;
+
+		private Function(iptr ptr)
+		{
+			pointer = ptr;
+		}
+
+		/// @brief Invokes the function.
+		public extern unique ReturnT Invoke(Arg0T arg0);
+	}
+
+	/// @brief Represents a reusable, callable block of code.
+	/// @remark This type represents a function that returns the specified type and takes two arguments.
+	export struct Function<ReturnT : allows void, Arg0T, Arg1T>
+	{
+		iptr pointer = default;
+
+		private Function(iptr ptr)
+		{
+			pointer = ptr;
+		}
+
+		/// @brief Invokes the function.
+		public extern unique ReturnT Invoke(Arg0T arg0, Arg1T arg1);
 	}
 }

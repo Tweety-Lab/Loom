@@ -12,10 +12,13 @@ internal sealed class FunctionInvokeEmitter : IIntrinsicEmitter
         var generator = function.LIRGenerator!;
         var self = function.ParameterValues[0];
         var address = generator.EmitLoad(generator.EmitGetField(self, declaration.Fields.Single(field => field.Name == "pointer")));
-        var signature = new LIRFunctionType(LIRType.Void, [], []);
+        var signature = new LIRFunctionType(function.Type.ReturnType, [], []);
         var target = generator.EmitIntToPtr(address, new LIRPointerType(signature));
 
-        generator.EmitCall(target);
-        generator.EmitReturn();
+        var result = generator.EmitCall(target);
+        if (function.Type.ReturnType == LIRType.Void)
+            generator.EmitReturn();
+        else
+            generator.EmitReturn(result);
     }
 }

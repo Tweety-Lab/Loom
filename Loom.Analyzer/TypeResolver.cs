@@ -14,9 +14,11 @@ internal static class TypeResolver
     private static readonly DiagnosticDescription WrongArity = new($"LM{Code:D4}", Diagnostic.DiagnosticLevel.Error, "Type '{0}' expects {1} type argument(s), got {2}.");
 
     /// <summary> Resolves a type by name in the scope of <paramref name="node"/>, or null if it could not be found. </summary>
-    public static TypeSymbol? Resolve(AnalysisContext context, ASTNode node, string name)
+    public static TypeSymbol? Resolve(AnalysisContext context, ASTNode node, string name, int? arity = null)
     {
-        if (context.GetBinder(node)?.Lookup(name)?.FirstOrDefault(s => s is TypeSymbol) is TypeSymbol inScope)
+        bool MatchesArity(TypeSymbol symbol) => arity == null || symbol.Arity == arity;
+
+        if (context.GetBinder(node)?.Lookup(name)?.FirstOrDefault(s => s is TypeSymbol type && MatchesArity(type)) is TypeSymbol inScope)
             return inScope;
 
         var programNode = context.FirstAncestorOrSelf<ProgramNode>(node);
@@ -26,11 +28,11 @@ internal static class TypeResolver
         foreach (var import in programNode.Imports)
         {
             var moduleSymbol = context.GetSymbol(import.ModuleName).Symbol as ModuleSymbol;
+
             if (moduleSymbol?.DeclaringNode is not ModuleNode moduleNode)
                 continue;
 
-            if (context.Binders.TryGetValue(moduleNode, out var moduleBinder)
-                && moduleBinder.Lookup(name)?.FirstOrDefault(s => s is TypeSymbol) is TypeSymbol imported)
+            if (context.Binders.TryGetValue(moduleNode, out var moduleBinder) && moduleBinder.Lookup(name)?.FirstOrDefault(s => s is TypeSymbol type && MatchesArity(type)) is TypeSymbol imported)
                 return imported;
         }
 

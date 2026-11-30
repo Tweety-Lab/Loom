@@ -260,7 +260,7 @@
 
     "generic-arguments": {
       "name": "meta.generic.loom",
-      "begin": "(?<=[A-Za-z0-9_])<(?=[\\w\\s,.*<>\\[\\]]*>)",
+      "begin": "(?<=[A-Za-z0-9_])<(?=[\\w\\s,:.*<>\\[\\]]*>)",
       "beginCaptures": {
         "0": { "name": "punctuation.definition.generic.begin.loom" }
       },
@@ -286,6 +286,14 @@
           "match": ","
         },
         {
+          "name": "keyword.other.constraint.loom",
+          "match": "\\ballows\\b"
+        },
+        {
+          "name": "punctuation.separator.type-constraint.loom",
+          "match": ":"
+        },
+        {
           "name": "entity.name.type.loom",
           "match": "\\b[A-Za-z_][A-Za-z0-9_]*\\b"
         }
@@ -294,12 +302,12 @@
 
     "generic-call": {
       "name": "entity.name.function.loom",
-      "match": "\\b[A-Za-z_][A-Za-z0-9_]*(?=<[\\w\\s,.*<>\\[\\]]*>\\s*\\()"
+      "match": "\\b[A-Za-z_][A-Za-z0-9_]*(?=<[\\w\\s,:.*<>\\[\\]]*>\\s*\\()"
     },
 
     "generic-type": {
       "name": "entity.name.type.loom",
-      "match": "\\b[A-Za-z_][A-Za-z0-9_]*(?=<[\\w\\s,.*<>\\[\\]]*>)"
+      "match": "\\b[A-Za-z_][A-Za-z0-9_]*(?=<[\\w\\s,:.*<>\\[\\]]*>)"
     },
 
     "function-call": {

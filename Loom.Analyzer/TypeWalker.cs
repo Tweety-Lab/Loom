@@ -121,7 +121,7 @@ internal class TypeWalker : ASTWalker
     [Visitor]
     public void Visit(StringLiteralNode node)
     {
-        if (TypeResolver.Resolve(Context, node, "Slice") is not { Arity: 1 } slice || TypeResolver.Resolve(Context, node, "char") is not { } charType)
+        if (TypeResolver.Resolve(Context, node, "Slice", 1) is not { } slice || TypeResolver.Resolve(Context, node, "char") is not { } charType)
             return;
 
         // String literal = Slice<char>
@@ -131,7 +131,7 @@ internal class TypeWalker : ASTWalker
     [Visitor]
     public void Visit(RangeExpressionNode node)
     {
-        if (TypeResolver.Resolve(Context, node, "Range") is not { Arity: 1 } range || TypeResolver.Resolve(Context, node, "i32") is not { } intType)
+        if (TypeResolver.Resolve(Context, node, "Range", 1) is not { } range || TypeResolver.Resolve(Context, node, "i32") is not { } intType)
             return;
 
         // Range expression = Range<i32>
@@ -285,7 +285,7 @@ internal class TypeWalker : ASTWalker
         if (Context.ExpressionTypes.TryGetValue(node, out var type))
             array = type as ArrayTypeSymbol;
 
-        // Bare field names are bound to their field, which may not have a resolved type yet.
+        // Bare field names are bound to their field which may not have a resolved type yet
         else if (node is IdentifierNameNode identifier)
             array = (Context.GetSymbol(identifier).Symbol switch
             {
@@ -301,12 +301,16 @@ internal class TypeWalker : ASTWalker
 
     private TypeSymbol? ResolveFuncType(ASTNode context, MethodSymbol method)
     {
-        if (TypeResolver.Resolve(Context, context, "void") is not { } voidType)
+        if (TypeResolver.Resolve(Context, context, "Function", method.Parameters.Count + 1) is not { } funcType)
             return null;
 
-        if (TypeResolver.Resolve(Context, context, "Function") is not { Arity: 1 } funcType)
+        if (method.ReturnType == null)
             return null;
 
-        return funcType.Construct(voidType);
+        IEnumerable<TypeSymbol?> paramTypes = method.Parameters.Select(p => p.Type);
+        if (paramTypes.Any(t => t is null))
+            return null;
+
+        return funcType.Construct([method.ReturnType, .. paramTypes.Select(t => t!)]);
     }
 }
