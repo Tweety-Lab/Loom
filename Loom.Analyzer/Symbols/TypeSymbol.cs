@@ -100,7 +100,7 @@ public class TypeSymbol : Symbol, IExportableSymbol, IGenericSymbol
         return OriginalDefinition.constructions.GetOrCreate(arguments, arguments => new(OriginalDefinition, arguments));
     }
 
-    /// <summary> Gets a declaration as a member of this type, including property accessors and backing fields. </summary>
+    /// <summary> Gets a declaration as a member of this type. </summary>
     public virtual Symbol GetMember(Symbol definition) => definition is MemberSymbol member && ReferenceEquals(member.ContainingType?.OriginalDefinition, OriginalDefinition) ? definition.OriginalDefinition : throw new ArgumentException($"'{definition.Name}' does not belong to '{Name}'.", nameof(definition));
 
     /// <summary> Initializes the metadata shared by a definition and its constructed views. </summary>

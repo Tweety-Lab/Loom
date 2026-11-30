@@ -141,6 +141,20 @@
           ]
         },
         {
+          "name": "meta.declaration.extension.loom",
+          "begin": "\\b(extension)\\b(?:\\s+([A-Za-z_][A-Za-z0-9_]*))?",
+          "beginCaptures": {
+            "1": { "name": "keyword.declaration.extension.loom" },
+            "2": { "name": "entity.name.type.extension.loom" }
+          },
+          "end": "(?=[{};])",
+          "patterns": [
+            { "include": "#comments" },
+            { "include": "#generic-arguments" },
+            { "include": "#inheritance" }
+          ]
+        },
+        {
           "match": "\\b(attribute)\\b(?:\\s+([A-Za-z_][A-Za-z0-9_]*))?",
           "captures": {
             "1": { "name": "keyword.declaration.attribute.loom" },

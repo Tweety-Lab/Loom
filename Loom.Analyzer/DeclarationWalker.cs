@@ -67,6 +67,9 @@ internal class DeclarationWalker : ASTVisitor
         if (CurrentSymbol is TypeSymbol type)
             type.Members = [.. type.Members, symbol];
 
+        if (CurrentSymbol is ExtensionSymbol extension)
+            extension.Members = [.. extension.Members, symbol];
+
         WithScope(node, () => VisitChildren(node), symbol);
     }
 
@@ -95,6 +98,21 @@ internal class DeclarationWalker : ASTVisitor
             CurrentTable.Define(constructor);
             VisitChildren(node);
         }, constructor);
+
+        Context.Bind(node, symbol);
+    }
+
+    [Visitor]
+    public void Visit(ExtensionDeclarationNode node)
+    {
+        var symbol = new ExtensionSymbol($"extension({node.TypeName.Text})");
+        symbol.FullyQualifiedName = BuildTypeQualifiedName(symbol.Name, node.TypeParameters.Count);
+        symbol.IsExported = node.HasModifier(Parser.Tokenizer.Token.TokenType.Export);
+        symbol.DeclaringNode = node;
+
+        CurrentTable.Define(symbol);
+
+        WithScope(node, () => VisitChildren(node), symbol);
 
         Context.Bind(node, symbol);
     }
@@ -157,7 +175,6 @@ internal class DeclarationWalker : ASTVisitor
         symbol.IsExtern = node.HasModifier(Parser.Tokenizer.Token.TokenType.Extern);
         symbol.Accessibility = ResolveAccessibility(node);
 
-        // Constructors implicitly return void
         symbol.ReturnType = CurrentTable.Lookup("void")?.OfType<TypeSymbol>().FirstOrDefault(t => t.KnownType == TypeSymbol.DefaultType.Void);
 
         symbol.DeclaringNode = node;
@@ -215,6 +232,9 @@ internal class DeclarationWalker : ASTVisitor
 
         if (CurrentSymbol is TypeSymbol type)
             type.Members = [.. type.Members, symbol];
+
+        if (CurrentSymbol is ExtensionSymbol extension)
+            extension.Members = [.. extension.Members, symbol];
 
         WithScope(node, () => VisitChildren(node), symbol);
     }

@@ -1,0 +1,14 @@
+import Standard::IO;
+import Standard::Memory;
+
+module Standard
+{
+	export extension i32
+	{
+		public static bool TestExtensionFunc()
+		{
+			println("Hello Extensions!");
+			return true;
+		}
+	}
+}

@@ -20,7 +20,14 @@ internal static class InheritanceBinder
 
         foreach (var declaration in declarations)
         {
-            if (context.GetSymbol(declaration).Symbol is not TypeSymbol owner)
+            var symbol = context.GetSymbol(declaration).Symbol;
+            if (symbol is ExtensionSymbol extension && declaration is ExtensionDeclarationNode extensionNode)
+            {
+                BindExtension(context, extension, extensionNode);
+                continue;
+            }
+
+            if (symbol is not TypeSymbol owner)
                 continue;
 
             var interfaces = new List<TypeSymbol>();
@@ -59,6 +66,39 @@ internal static class InheritanceBinder
             if (context.GetSymbol(declaration).Symbol is TypeSymbol owner && HasCycle(owner, owner, []))
                 context.DiagnosticContext?.Report(CircularInheritance, declaration.Span.StartToken?.Location, owner.Name);
         }
+    }
+
+    private static void BindExtension(AnalysisContext context, ExtensionSymbol extension, ExtensionDeclarationNode declaration)
+    {
+        var definition = TypeResolver.Resolve(context, declaration, declaration.TypeName.Text, extension.Arity);
+        if (definition == null)
+        {
+            if (TypeResolver.Resolve(context, declaration, declaration.TypeName.Text) == null)
+                context.DiagnosticContext?.Report(UnresolvedTypeAnalyzer.UnresolvedType, declaration.TypeName.Location, declaration.TypeName.Text);
+
+            extension.BaseType = null;
+            extension.Interfaces = [];
+            return;
+        }
+
+        var arguments = declaration.TypeParameters.Select(parameter => context.GetSymbol(parameter).Symbol as TypeSymbol).ToArray();
+        extension.BaseType = arguments.Length == 0 || arguments.Any(argument => argument == null) ? definition : definition.Construct([.. arguments!]);
+
+        var interfaces = new List<TypeSymbol>();
+        foreach (var syntax in declaration.Inheritance)
+        {
+            if (Resolve(context, syntax) is not { } type)
+                continue;
+
+            if (type.KnownType != TypeSymbol.DefaultType.Interface || type.IsStatic || syntax.Modifiers.Count != 0 || syntax.ArraySize != null)
+                context.DiagnosticContext?.Report(InvalidBase, syntax.Span.StartToken?.Location, extension.Name, type.FullyQualifiedName);
+            else if (interfaces.Contains(type))
+                context.DiagnosticContext?.Report(DuplicateInterface, syntax.Span.StartToken?.Location, type.FullyQualifiedName, extension.Name);
+            else
+                interfaces.Add(type);
+        }
+
+        extension.Interfaces = interfaces;
     }
 
     private static TypeSymbol? Resolve(AnalysisContext context, TypeNode syntax)
