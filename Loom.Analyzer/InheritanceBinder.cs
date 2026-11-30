@@ -70,11 +70,11 @@ internal static class InheritanceBinder
 
     private static void BindExtension(AnalysisContext context, ExtensionSymbol extension, ExtensionDeclarationNode declaration)
     {
-        var definition = TypeResolver.Resolve(context, declaration, declaration.TypeName.Text, extension.Arity);
+        var definition = TypeResolver.Resolve(context, declaration, declaration.TypeName.BaseName, extension.Arity);
         if (definition == null)
         {
-            if (TypeResolver.Resolve(context, declaration, declaration.TypeName.Text) == null)
-                context.DiagnosticContext?.Report(UnresolvedTypeAnalyzer.UnresolvedType, declaration.TypeName.Location, declaration.TypeName.Text);
+            if (TypeResolver.Resolve(context, declaration, declaration.TypeName.BaseName) == null)
+                context.DiagnosticContext?.Report(UnresolvedTypeAnalyzer.UnresolvedType, declaration.TypeName.Token.Location, declaration.TypeName.BaseName);
 
             extension.BaseType = null;
             extension.Interfaces = [];
@@ -83,6 +83,7 @@ internal static class InheritanceBinder
 
         var arguments = declaration.TypeParameters.Select(parameter => context.GetSymbol(parameter).Symbol as TypeSymbol).ToArray();
         extension.BaseType = arguments.Length == 0 || arguments.Any(argument => argument == null) ? definition : definition.Construct([.. arguments!]);
+        context.Bind(declaration.TypeName, extension.BaseType);
 
         var interfaces = new List<TypeSymbol>();
         foreach (var syntax in declaration.Inheritance)

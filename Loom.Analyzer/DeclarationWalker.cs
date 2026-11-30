@@ -106,7 +106,7 @@ internal class DeclarationWalker : ASTVisitor
     [Visitor]
     public void Visit(ExtensionDeclarationNode node)
     {
-        var symbol = new ExtensionSymbol($"extension({node.TypeName.Text})");
+        var symbol = new ExtensionSymbol($"extension({node.TypeName.BaseName})");
         symbol.FullyQualifiedName = BuildTypeQualifiedName(symbol.Name, node.TypeParameters.Count);
         symbol.IsExported = node.HasModifier(Parser.Tokenizer.Token.TokenType.Export);
         symbol.DeclaringNode = node;
