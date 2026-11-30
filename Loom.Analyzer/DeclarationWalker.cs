@@ -494,5 +494,47 @@ internal class DeclarationWalker : ASTVisitor
     }
 
     // TODO: Merge with build qualified
-    private string BuildTypeQualifiedName(string name, int arity) => BuildQualifiedName(arity == 0 ? name : $"{name}`{arity}");
+    private string BuildTypeQualifiedName(string name, int arity)
+    {
+        var qualifiedName = BuildQualifiedName(name);
+        var previousTypes = CurrentTable.Symbols.OfType<TypeSymbol>().Where(type => type.Name == name).ToArray();
+        if (!previousTypes.Any(type => type.Arity != arity))
+            return qualifiedName;
+
+        foreach (var previous in previousTypes)
+            RequalifyType(previous, qualifiedName, previous.Arity);
+
+        return $"{qualifiedName}`{arity}";
+    }
+
+    private static void RequalifyType(TypeSymbol type, string qualifiedName, int arity)
+    {
+        var oldName = type.FullyQualifiedName;
+        var newName = $"{qualifiedName}`{arity}";
+        type.FullyQualifiedName = newName;
+
+        foreach (var member in type.Members)
+            RequalifyMember(member, oldName, newName);
+    }
+
+    private static void RequalifyMember(Symbol symbol, string oldName, string newName)
+    {
+        if (symbol.FullyQualifiedName == oldName)
+            symbol.FullyQualifiedName = newName;
+        else if (symbol.FullyQualifiedName.StartsWith(oldName + "::", StringComparison.Ordinal))
+            symbol.FullyQualifiedName = newName + symbol.FullyQualifiedName[oldName.Length..];
+
+        if (symbol is PropertySymbol property)
+        {
+            if (property.BackingField is { } backingField)
+                RequalifyMember(backingField, oldName, newName);
+            if (property.Getter is { } getter)
+                RequalifyMember(getter, oldName, newName);
+            if (property.Setter is { } setter)
+                RequalifyMember(setter, oldName, newName);
+        }
+
+        if (symbol is TypeSymbol nestedType)
+            RequalifyType(nestedType, newName + "::" + nestedType.Name, nestedType.Arity);
+    }
 }

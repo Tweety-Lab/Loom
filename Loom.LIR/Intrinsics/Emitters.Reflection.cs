@@ -16,7 +16,7 @@ internal sealed class CurrentAssemblyEmitter : IIntrinsicEmitter
 
         var constructor = unit.AllFunctions.Single(method => method.Name.StartsWith("Standard::Reflection::Assembly::.ctor", StringComparison.Ordinal) && method.Type.Parameters.Length == 2);
         var sliceType = constructor.Type.Parameters[1].Type;
-        var sliceLayout = unit.TypeDeclarations.Single(type => type.Name.StartsWith("Standard::Memory::Slice`", StringComparison.Ordinal) && type.TypeParameters.Count == 1);
+        var sliceLayout = unit.TypeDeclarations.Single(type => (type.Name == "Standard::Memory::Slice" || type.Name == "Standard::Memory::Slice`1") && type.TypeParameters.Count == 1);
 
         var slice = generator.EmitAlloca(sliceType);
         generator.EmitStore(generator.EmitPtrToInt(nameMetadata), generator.EmitGetField(slice, sliceLayout.Fields.Single(field => field.Name == "pointer")));

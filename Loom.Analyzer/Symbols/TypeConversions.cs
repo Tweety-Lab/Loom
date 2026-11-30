@@ -49,7 +49,7 @@ public static class TypeConversions
     }
 
     /// <summary> The element type of the standard vector construction, or null for other types. </summary>
-    public static TypeSymbol? GetVectorElementType(TypeSymbol? type) => type is ConstructedTypeSymbol { KnownType: TypeSymbol.DefaultType.Class, OriginalDefinition.Name: "Vector", TypeArguments: [var element] } ? element : null;
+    public static TypeSymbol? GetVectorElementType(TypeSymbol? type) => type is ConstructedTypeSymbol { KnownType: TypeSymbol.DefaultType.Class, OriginalDefinition.FullyQualifiedName: "Standard::Vector", TypeArguments: [var element] } ? element : null;
 
     /// <summary> Whether an array can populate a new standard vector through implicit element conversions. </summary>
     public static bool IsArrayToVectorConversion(TypeSymbol source, TypeSymbol target) => source is ArrayTypeSymbol array && GetVectorElementType(target) is { } element && CanImplicitlyConvert(array.ElementType, element);
