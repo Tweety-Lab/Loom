@@ -1,10 +1,10 @@
 module Standard::FFI
 {
-	export enum ExternType
+	export enum ExternTarget
 	{
 		C,
 		Intrinsic
 	}
 
-	export attribute ExternInfo(ExternType Type);
+	export attribute ExternInfo(ExternTarget Type);
 }
