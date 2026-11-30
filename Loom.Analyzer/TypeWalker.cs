@@ -56,7 +56,8 @@ internal class TypeWalker : ASTWalker
             return ResolveArgumentType(argument, call.Arguments, candidates.Select(method => method.Arity == 0 ? method : method.Construct([.. arguments!])));
         }
 
-        if (parent is InstanceCreationExpresssionNode creation && node is ExpressionNode constructorArgument && Context.GetSymbol(creation.TypeName).Symbol is TypeSymbol containingType)
+        if (parent is InstanceCreationExpresssionNode creation && node is ExpressionNode constructorArgument
+            && TypeResolver.Resolve(Context, creation, creation.TypeName.BaseName, creation.TypeArguments?.Count ?? 0) is { } containingType)
         {
             if (creation.TypeArguments is { Count: > 0 } typeArguments)
             {
@@ -66,6 +67,7 @@ internal class TypeWalker : ASTWalker
                 containingType = constructed;
             }
 
+            Context.Bind(creation.TypeName, containingType);
             return ResolveArgumentType(constructorArgument, creation.Arguments, OverloadResolver.ConstructorCandidates(containingType, creation));
         }
 
@@ -260,8 +262,16 @@ internal class TypeWalker : ASTWalker
     [Visitor]
     public void Visit(InstanceCreationExpresssionNode node)
     {
-        if (Context.GetSymbol(node.TypeName).Symbol is not TypeSymbol type || (type.KnownType != TypeSymbol.DefaultType.Struct && type.KnownType != TypeSymbol.DefaultType.Class))
+        var type = TypeResolver.Resolve(Context, node, node.TypeName.BaseName, node.TypeArguments?.Count ?? 0);
+        if (type == null)
             return;
+
+        if (type.KnownType != TypeSymbol.DefaultType.Struct && type.KnownType != TypeSymbol.DefaultType.Class)
+        {
+            Context.ExpressionTypes[node] = type;
+            Context.Bind(node.TypeName, type);
+            return;
+        }
 
         if (node.TypeArguments is { Count: > 0 } typeArguments)
         {
@@ -272,7 +282,7 @@ internal class TypeWalker : ASTWalker
         }
 
         Context.ExpressionTypes[node] = type;
-
+        Context.Bind(node.TypeName, type);
         var constructors = OverloadResolver.ConstructorCandidates(type, node);
 
         Context.Bind(node, OverloadResolver.Resolve(Context, new CallExpressionNode(node.TypeName, new TypeArgumentListNode([]), node.Arguments), constructors));

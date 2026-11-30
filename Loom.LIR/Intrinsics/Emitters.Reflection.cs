@@ -14,9 +14,9 @@ internal sealed class CurrentAssemblyEmitter : IIntrinsicEmitter
         var nameMetadata = unit.Metadata[MetadataType.Assembly].Single(value => value.Name == ".assembly.name");
         var characters = (LIRConstantArrayValue)nameMetadata.Initializer;
 
-        var constructor = unit.GetFunction("Standard::Reflection::Assembly::.ctor.Standard::Memory::Slice<char>")!;
+        var constructor = unit.AllFunctions.Single(method => method.Name.StartsWith("Standard::Reflection::Assembly::.ctor", StringComparison.Ordinal) && method.Type.Parameters.Length == 2);
         var sliceType = constructor.Type.Parameters[1].Type;
-        var sliceLayout = unit.GetTypeDeclaration("Standard::Memory::Slice")!;
+        var sliceLayout = unit.TypeDeclarations.Single(type => type.Name.StartsWith("Standard::Memory::Slice`", StringComparison.Ordinal) && type.TypeParameters.Count == 1);
 
         var slice = generator.EmitAlloca(sliceType);
         generator.EmitStore(generator.EmitPtrToInt(nameMetadata), generator.EmitGetField(slice, sliceLayout.Fields.Single(field => field.Name == "pointer")));

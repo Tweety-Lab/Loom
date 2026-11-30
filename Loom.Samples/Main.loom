@@ -2,6 +2,7 @@ import Standard;
 import Standard::IO;
 import Standard::Memory;
 import Standard::Reflection;
+import Standard::FFI;
 
 module Samples::Main
 {
@@ -79,16 +80,16 @@ module Samples::Main
         return obj.Number;
     }
 
+    /// @brief Adds two numbers together in memory.
+    /// @remark This is an extern method provided intrinsicly by the Loom compiler.
+    [ExternInfo(ExternType.Intrinsic)]
+    export extern void AddTwo(i32 a, i32 b);
+
     export void OptionalPrint(PrintType type)
     {
         if (type != PrintType.Print)
             return;
 
         println("Printing!");
-    }
-
-    export void AddTwo(i32 a, i32 b)
-    {
-        println("Hello, World!");
     }
 }

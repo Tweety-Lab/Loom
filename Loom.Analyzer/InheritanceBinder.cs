@@ -12,7 +12,6 @@ internal static class InheritanceBinder
     private static readonly DiagnosticDescription InvalidBase = new($"LM{Code:D4}", Diagnostic.DiagnosticLevel.Error, "Type '{0}' cannot inherit from '{1}'.");
     private static readonly DiagnosticDescription DuplicateInterface = new($"LM{Code:D4}", Diagnostic.DiagnosticLevel.Error, "Interface '{0}' is listed more than once on type '{1}'.");
     private static readonly DiagnosticDescription BaseClassOrder = new($"LM{Code:D4}", Diagnostic.DiagnosticLevel.Error, "Base class '{0}' must be declared before interfaces on type '{1}'.");
-    private static readonly DiagnosticDescription WrongArity = new($"LM{Code:D4}", Diagnostic.DiagnosticLevel.Error, "Type '{0}' expects {1} type argument(s), got {2}.");
     private static readonly DiagnosticDescription CircularInheritance = new($"LM{Code:D4}", Diagnostic.DiagnosticLevel.Error, "Inheritance cycle involving type '{0}'.");
 
     public static void Bind(AnalysisContext context, IEnumerable<ProgramNode> roots)
@@ -64,17 +63,12 @@ internal static class InheritanceBinder
 
     private static TypeSymbol? Resolve(AnalysisContext context, TypeNode syntax)
     {
-        var definition = TypeResolver.Resolve(context, syntax, syntax.Base.Text);
+        var arguments = syntax.TypeArguments?.Select(argument => Resolve(context, argument)).ToArray() ?? [];
+        var definition = TypeResolver.Resolve(context, syntax, syntax.Base.Text, arguments.Length);
         if (definition == null)
         {
-            context.DiagnosticContext?.Report(UnresolvedTypeAnalyzer.UnresolvedType, syntax.Base.Location, syntax.Base.Text);
-            return null;
-        }
-
-        var arguments = syntax.TypeArguments?.Select(argument => Resolve(context, argument)).ToArray() ?? [];
-        if (definition.Arity != arguments.Length)
-        {
-            context.DiagnosticContext?.Report(WrongArity, syntax.Base.Location, definition.Name, definition.Arity, arguments.Length);
+            if (TypeResolver.Resolve(context, syntax, syntax.Base.Text) == null)
+                context.DiagnosticContext?.Report(UnresolvedTypeAnalyzer.UnresolvedType, syntax.Base.Location, syntax.Base.Text);
             return null;
         }
 

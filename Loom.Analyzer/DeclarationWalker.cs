@@ -264,7 +264,7 @@ internal class DeclarationWalker : ASTVisitor
     public void Visit(StructDeclarationNode node)
     {
         var symbol = new TypeSymbol(node.Name.Text, TypeSymbol.DefaultType.Struct);
-        symbol.FullyQualifiedName = BuildQualifiedName(node.Name.Text);
+        symbol.FullyQualifiedName = BuildTypeQualifiedName(node.Name.Text, node.TypeParameters.Count);
         symbol.IsExported = node.HasModifier(Parser.Tokenizer.Token.TokenType.Export);
         symbol.IsStatic = node.HasModifier(Parser.Tokenizer.Token.TokenType.Static);
         symbol.IsStackOnly = node.HasModifier(Parser.Tokenizer.Token.TokenType.Stack);
@@ -280,7 +280,7 @@ internal class DeclarationWalker : ASTVisitor
     public void Visit(ClassDeclarationNode node)
     {
         var symbol = new TypeSymbol(node.Name.Text, TypeSymbol.DefaultType.Class);
-        symbol.FullyQualifiedName = BuildQualifiedName(node.Name.Text);
+        symbol.FullyQualifiedName = BuildTypeQualifiedName(node.Name.Text, node.TypeParameters.Count);
         symbol.IsExported = node.HasModifier(Parser.Tokenizer.Token.TokenType.Export);
         symbol.IsStatic = node.HasModifier(Parser.Tokenizer.Token.TokenType.Static);
         symbol.DeclaringNode = node;
@@ -295,7 +295,7 @@ internal class DeclarationWalker : ASTVisitor
     public void Visit(InterfaceDeclarationNode node)
     {
         var symbol = new TypeSymbol(node.Name.Text, TypeSymbol.DefaultType.Interface);
-        symbol.FullyQualifiedName = BuildQualifiedName(node.Name.Text);
+        symbol.FullyQualifiedName = BuildTypeQualifiedName(node.Name.Text, node.TypeParameters.Count);
         symbol.IsExported = node.HasModifier(Parser.Tokenizer.Token.TokenType.Export);
         symbol.DeclaringNode = node;
         symbol.IsValueType = false;
@@ -470,4 +470,7 @@ internal class DeclarationWalker : ASTVisitor
 
         return string.Join("::", parts);
     }
+
+    // TODO: Merge with build qualified
+    private string BuildTypeQualifiedName(string name, int arity) => BuildQualifiedName(arity == 0 ? name : $"{name}`{arity}");
 }

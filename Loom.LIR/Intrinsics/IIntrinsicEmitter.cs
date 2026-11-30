@@ -21,7 +21,7 @@ internal interface IIntrinsicEmitter
     void EmitInto(LIRFunction function, LIRCompilationUnit unit);
 
     /// <summary> Checks if the given method has an intrinsic emitter. </summary>
-    public static bool HasIntrinsicEmitter(MethodSymbol method) => Emitters.Any(emitter => emitter.GetType().GetCustomAttribute<IntrinsicEmitterAttribute>()?.FullyQualifiedName == method.OriginalDefinition.FullyQualifiedName);
+    public static bool HasIntrinsicEmitter(MethodSymbol method) => Emitters.Any(emitter => Matches(emitter.GetType().GetCustomAttribute<IntrinsicEmitterAttribute>()?.FullyQualifiedName, method.OriginalDefinition.FullyQualifiedName));
 
     /// <summary> Emits the intrinsic into the body of the given function. </summary>
     /// <returns> <see langword="true"/> if the intrinsic was emitted, <see langword="false"/> otherwise. </returns>
@@ -31,7 +31,7 @@ internal interface IIntrinsicEmitter
         {
             IntrinsicEmitterAttribute? emitterAttribute = emitter.GetType().GetCustomAttribute<IntrinsicEmitterAttribute>();
 
-            if (emitterAttribute?.FullyQualifiedName != method.OriginalDefinition.FullyQualifiedName)
+            if (!Matches(emitterAttribute?.FullyQualifiedName, method.OriginalDefinition.FullyQualifiedName))
                 continue;
 
             target.StartBody();
@@ -42,4 +42,12 @@ internal interface IIntrinsicEmitter
 
         return false;
     }
+
+    private static bool Matches(string? intrinsicName, string methodName) => intrinsicName != null && NormalizeArity(intrinsicName) == NormalizeArity(methodName);
+
+    private static string NormalizeArity(string fullyQualifiedName) => string.Join("::", fullyQualifiedName.Split("::").Select(part =>
+    {
+        var aritySeparator = part.LastIndexOf('`');
+        return aritySeparator >= 0 && part[(aritySeparator + 1)..].All(char.IsDigit) ? part[..aritySeparator] : part;
+    }));
 }
