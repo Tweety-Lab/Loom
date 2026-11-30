@@ -11,6 +11,8 @@ public sealed class TypeParameterSymbol(string name) : TypeSymbol(name, TypeSymb
     /// <summary> The zero-based position within the declaring symbol's own type parameters. </summary>
     public int Ordinal { get; internal init; }
 
+    public bool AllowsVoid { get; internal init; }
+
     /// <inheritdoc/>
     public override bool ContainsTypeParameters => true;
 }

@@ -105,6 +105,7 @@ internal class DeclarationWalker : ASTVisitor
         var symbol = new TypeParameterSymbol(node.Name.Text)
         {
             DeclaringSymbol = CurrentSymbol,
+            AllowsVoid = node.Constraints.Any(c => c.Allows && c.Type.Base.Text == "void"),
             Ordinal = (CurrentSymbol as IGenericSymbol)?.TypeParameters.Count ?? 0
         };
 
