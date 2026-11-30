@@ -50,10 +50,10 @@ internal partial class ExpressionGenerator
             if (!receiverIsValue && !methodSymbol.IsStatic)
                 throw new Exception($"Member '{member.Name.BaseName}' is not static and cannot be called on type '{receiverType?.Name}'.");
 
-            if (receiverIsValue)
+            if (receiverIsValue && !methodSymbol.IsStatic)
             {
                 self = EmitAddress(member.Receiver);
-                if (receiverType?.KnownType == TypeSymbol.DefaultType.Interface)
+                if (methodSymbol.ContainingExtension == null && receiverType?.KnownType == TypeSymbol.DefaultType.Interface)
                     dispatchInterface = receiverType;
             }
         }

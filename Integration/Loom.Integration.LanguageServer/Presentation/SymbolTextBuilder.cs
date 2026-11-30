@@ -252,6 +252,8 @@ internal sealed class SymbolTextBuilder(IClassifiedTextBackend backend)
     {
         ClassifiedTextBuilder builder = new ClassifiedTextBuilder(backend);
 
+        builder.Text(symbol.ContainingExtension != null ? "(extension) " : "");
+
         switch (symbol.Accessibility)
         {
             case MemberAccessibility.Public:

@@ -5,7 +5,7 @@ module Standard
 {
 	export extension i32
 	{
-		public static bool TestExtensionFunc()
+		public bool TestExtensionFunc()
 		{
 			println("Hello Extensions!");
 			return true;

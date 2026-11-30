@@ -74,7 +74,8 @@ module Samples::Main
 
         OptionalPrint(PrintType.Print);
 
-        i32.TestExtensionFunc();
+        i32 val = 10;
+        val.TestExtensionFunc();
         
         return obj.Number;
     }

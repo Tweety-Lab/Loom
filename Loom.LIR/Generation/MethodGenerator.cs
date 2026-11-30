@@ -42,10 +42,8 @@ internal partial class MethodGenerator
 
         bool isExtern = symbol.IsExtern;
 
-        // An instance method receives a pointer to the instance it belongs to as its first parameter
-        LIRType? selfType = owningType != null && !symbol.IsStatic ? new LIRPointerType(owningType.Type) : null;
+        LIRType? selfType = GetReceiverType(symbol, owningType);
 
-        // A method of a generic type carries the type's parameters so that it is only emitted for its instantiations
         var typeParameters = GetOwningTypeParameters(node) is { } owning ? (IReadOnlyList<TypeParameterSymbol>)[.. owning, .. symbol.TypeParameters] : null;
 
         var funcType = ASTGenerator.BuildFunctionType(symbol, selfType, null, typeParameters);
@@ -154,7 +152,7 @@ internal partial class MethodGenerator
         if (method.IsDefinition)
             return unit.GetFunction(name) ?? throw new InvalidOperationException($"Could not find function: {name}");
 
-        LIRType? selfType = method is { IsStatic: false, ContainingType: { } type } ? new LIRPointerType(ASTGenerator.ConvertType(type)) : null;
+        LIRType? selfType = method is { IsStatic: false, ContainingType: { } type } ? new LIRPointerType(ASTGenerator.ConvertType(type)) : method is { IsStatic: false, ContainingExtension.BaseType: { } baseType } ? new LIRPointerType(ASTGenerator.ConvertType(baseType)) : null;
 
         return new LIRMethodReference(name, method, ASTGenerator.BuildFunctionType(method, selfType, typeParameters: []));
     }
@@ -163,6 +161,17 @@ internal partial class MethodGenerator
     {
         LIRFunction? function = owningType != null ? owningType.Methods.FirstOrDefault(m => m.Name == name) : unit.GetFunction(name);
         return function ?? throw new Exception($"Could not find function {name}!");
+    }
+
+    private static LIRType? GetReceiverType(MethodSymbol symbol, LIRTypeDeclaration? owningType)
+    {
+        if (symbol.IsStatic)
+            return null;
+
+        if (owningType != null)
+            return new LIRPointerType(owningType.Type);
+
+        return symbol.ContainingExtension?.BaseType is { } baseType ? new LIRPointerType(ASTGenerator.ConvertType(baseType)) : null;
     }
 
     private static void EmitImplicitReturn(LIRFunction function)

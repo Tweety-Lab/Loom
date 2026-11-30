@@ -39,6 +39,10 @@ public class ASTGenerator
 
             else if (content is MethodDeclarationNode method)
                 methodGenerator.GenerateMethodDeclaration(method);
+
+            else if (content is ExtensionDeclarationNode extension)
+                foreach (var extensionMethod in extension.Body.Contents.OfType<MethodDeclarationNode>())
+                    methodGenerator.GenerateMethodDeclaration(extensionMethod);
         }
 
         foreach (var content in contents)
@@ -48,6 +52,10 @@ public class ASTGenerator
 
             else if (content is MethodDeclarationNode method)
                 methodGenerator.GenerateMethodBody(method);
+
+            else if (content is ExtensionDeclarationNode extension)
+                foreach (var extensionMethod in extension.Body.Contents.OfType<MethodDeclarationNode>())
+                    methodGenerator.GenerateMethodBody(extensionMethod);
         }
 
         return unit;
