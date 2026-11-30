@@ -1,3 +1,5 @@
+import Standard::FFI;
+
 module Standard::Memory
 {
     /// @brief Provides unsafe memory operations.
@@ -31,16 +33,19 @@ module Standard::Memory
         /// @brief Gets the memory address of the given value.
 		/// @param(value) The value to get the address of.
 		/// @return The memory address of the given value.
+        [ExternInfo(ExternType.Intrinsic)]
         public static extern iptr AddressOf<T>(ref T value);
 
         /// @brief Reads the value at the given address.
 		/// @param(address) The address to read from.
 		/// @return The value at the given address.
+        [ExternInfo(ExternType.Intrinsic)]
         public static extern unique T Read<T>(iptr address);
 
 		/// @brief Writes the value to the given address.
 		/// @param(address) The address to write to.
 		/// @param(value) The value to write.
+        [ExternInfo(ExternType.Intrinsic)]
 		public static extern void Write<T>(iptr address, T value);
 #endregion
     }

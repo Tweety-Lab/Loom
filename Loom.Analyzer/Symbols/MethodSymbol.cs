@@ -49,6 +49,9 @@ public class MethodSymbol : MemberSymbol, IExportableSymbol, IGenericSymbol
     /// <summary> All parameters used by this method. </summary>
     public virtual IReadOnlyList<ParameterSymbol> Parameters { get; internal set; } = [];
 
+    /// <summary> Attributes applied to this method. </summary>
+    public IReadOnlyList<AppliedAttributeSymbol> AppliedAttributes { get; internal set; } = [];
+
     /// <summary> Whether this method is static. </summary>
     public bool IsStatic { get; internal set; }
 
@@ -85,6 +88,7 @@ public class MethodSymbol : MemberSymbol, IExportableSymbol, IGenericSymbol
         IsStatic = definition.IsStatic;
         IsExtern = definition.IsExtern;
         IsExported = definition.IsExported;
+        AppliedAttributes = definition.AppliedAttributes;
     }
 
     public enum MethodKind

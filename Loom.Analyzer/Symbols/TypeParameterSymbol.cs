@@ -1,6 +1,8 @@
 namespace Loom.Analyzer.Symbols;
 
-/// <summary> A generic parameter identified by its declaration and ordinal, independent of its spelling. </summary>
+/// <summary>
+/// A generic parameter identified by its declaration and ordinal.
+/// </summary>
 public sealed class TypeParameterSymbol(string name) : TypeSymbol(name, TypeSymbol.DefaultType.TypeParameter)
 {
     /// <summary> The type or method declaration introducing this parameter. </summary>

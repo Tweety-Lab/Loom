@@ -24,6 +24,21 @@ internal class BindingWalker : ASTWalker
     }
 
     [Visitor]
+    public void Visit(AttributeApplicationNode node)
+    {
+        var candidates = Lookup(node, node.Name.Text).OfType<AttributeSymbol>().ToArray();
+        if (candidates.Length == 1)
+        {
+            var applied = new AppliedAttributeSymbol(candidates[0], node);
+            Context.Bind(node, applied);
+            if (Context.FirstAncestorOrSelf<MethodDeclarationNode>(node) is { } methodNode && Context.GetSymbol(methodNode).Symbol is MethodSymbol method)
+                method.AppliedAttributes = [.. method.AppliedAttributes, applied];
+        }
+        else
+            Context.Bind(node, SymbolInfo.OfCandidates(candidates));
+    }
+
+    [Visitor]
     public void Visit(OperatorDeclarationNode node)
     {
         if (Context.GetSymbol(node).Symbol is MethodSymbol symbol)
@@ -96,6 +111,28 @@ internal class BindingWalker : ASTWalker
             // The first module that declares the name owns it, so that an import cannot be shadowed by a later one.
             if (Context.Binders[moduleNode].Lookup(node.BaseName) is { } imported)
                 return imported.Where(s => s is not ModuleSymbol);
+        }
+
+        return [];
+    }
+
+    private IEnumerable<Symbol> Lookup(ASTNode node, string name)
+    {
+        if (Context.GetBinder(node)?.Lookup(name) is { } local)
+            return local;
+
+        var programNode = Context.FirstAncestorOrSelf<ProgramNode>(node);
+        if (programNode == null)
+            return [];
+
+        foreach (var import in programNode.Imports)
+        {
+            var moduleSymbol = Context.GetSymbol(import.ModuleName).Symbol as ModuleSymbol;
+            if (moduleSymbol?.DeclaringNode is not ModuleNode moduleNode)
+                continue;
+
+            if (Context.Binders[moduleNode].Lookup(name) is { } imported)
+                return imported.Where(symbol => symbol is not ModuleSymbol);
         }
 
         return [];

@@ -74,6 +74,19 @@ internal class DeclarationWalker : ASTVisitor
     }
 
     [Visitor]
+    public void Visit(AttributeDeclarationNode node)
+    {
+        var symbol = new AttributeSymbol(node.Name.Text) { DeclaringNode = node };
+        symbol.FullyQualifiedName = BuildQualifiedName(node.Name.Text);
+
+        CurrentTable.Define(symbol);
+
+        Context.Bind(node, symbol);
+
+        WithScope(node, () => VisitChildren(node), symbol);
+    }
+
+    [Visitor]
     public void Visit(TypeParameterNode node)
     {
         var symbol = new TypeParameterSymbol(node.BaseName)
@@ -113,6 +126,8 @@ internal class DeclarationWalker : ASTVisitor
 
         if (CurrentSymbol is MethodSymbol method)
             method.Parameters = [.. method.Parameters, paramSymbol];
+        else if (CurrentSymbol is AttributeSymbol attribute)
+            attribute.Parameters = [.. attribute.Parameters, paramSymbol];
 
         VisitChildren(node);
     }

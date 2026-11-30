@@ -3,7 +3,7 @@ using static Loom.Parser.Tokenizer.Token;
 
 namespace Loom.Parser.AST.Rules.Default;
 
-public record MethodDeclarationNode(TypeNode ReturnType, Token Name, ParameterListNode Parameters, TypeParameterListNode TypeParameters, List<Token> Modifiers, BlockNode? Body, DocumentCommentListNode DocumentComments) : ASTNode, IModifiableNode, ITypeParameterizableNode, IDocumentableNode
+public record MethodDeclarationNode(TypeNode ReturnType, Token Name, ParameterListNode Parameters, TypeParameterListNode TypeParameters, List<Token> Modifiers, BlockNode? Body, DocumentCommentListNode DocumentComments, AttributeListNode Attributes) : ASTNode, IModifiableNode, ITypeParameterizableNode, IDocumentableNode, IAttributeAssignableNode
 {
     /// <inheritdoc/>
     public DocumentCommentListNode DocumentComments { get; set; } = DocumentComments;
@@ -23,6 +23,7 @@ public class MethodDeclarationRule : TypeMemberParserRule
     public override MethodDeclarationNode ParseNode()
     {
         var documentComments = RunRule<DocumentCommentListRule, DocumentCommentListNode>();
+        var attributes = RunRule<AttributeListRule, AttributeListNode>();
 
         var modifiers = Parser.Reader.ExpectMany(t => TokenRegistry.IsMemberModifier(t.Type));
 
@@ -40,6 +41,6 @@ public class MethodDeclarationRule : TypeMemberParserRule
         else
             body = RunRule<MethodBlockRule, BlockNode>();
 
-        return new MethodDeclarationNode(returnType, methodName, parameters, typeParameters, modifiers, body, documentComments);
+        return new MethodDeclarationNode(returnType, methodName, parameters, typeParameters, modifiers, body, documentComments, attributes);
     }
 }

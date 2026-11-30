@@ -24,6 +24,11 @@ public interface ITypeParameterizableNode
     TypeParameterListNode TypeParameters { get; }
 }
 
+public interface IAttributeAssignableNode
+{
+    AttributeListNode Attributes { get; }
+}
+
 public interface IDocumentableNode
 {
     DocumentCommentListNode DocumentComments { get; set; }
