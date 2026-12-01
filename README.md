@@ -1,7 +1,19 @@
-# Loom
-![MIT](https://img.shields.io/badge/License-MIT-blue)
+<div align="center">
+<h1>Loom</h1>
+<p>
+  <a href="https://opensource.org/licenses/MIT">
+    <img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="MIT License">
+  </a>
+</p>
+
+<p>
+  <a href="#installation">Installation</a> |
+  <a href="#samples">Samples</a> |
+  <a href="#samples">Contributing</a>
+</p>
 
 Loom is an object-oriented systems programming language that combines the performance and portability of low-level languages with the developer experience of high-level languages.
+</div>
 
 ## Samples
 Samples of various language features can be found in the `Loom.Samples` project.
