@@ -73,9 +73,9 @@ module Samples::Main
         unique Vector<i32> vec = [10, 3, 6, 64, 12];
 
         OptionalPrint(PrintType.Print);
-
+        
         i32 val = 10;
-        val.TestExtensionFunc();
+        println(val.ToString());
         
         return obj.Number;
     }

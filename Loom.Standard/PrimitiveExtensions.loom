@@ -3,12 +3,12 @@ import Standard::Memory;
 
 module Standard
 {
-	export extension i32
+	export extension i32 : IStringFormattable
 	{
-		public bool TestExtensionFunc()
+		/// @inheritdoc
+		public unique string ToString()
 		{
-			println("Hello Extensions!");
-			return true;
+			return "1" + "0";
 		}
 	}
 }

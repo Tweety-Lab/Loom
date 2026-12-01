@@ -13,6 +13,7 @@ namespace Loom.Analyzer.Analyzers;
 public class InterfaceImplementationAnalyzer : Analyzer
 {
     public static DiagnosticDescription MissingImplementation = new($"LM{Code:D4}", Diagnostic.DiagnosticLevel.Error, "Type '{0}' does not implement interface member '{1}'.");
+    public static DiagnosticDescription MissingExtensionImplementation = new($"LM{Code:D4}", Diagnostic.DiagnosticLevel.Error, "Extension '{0}' does not implement interface member '{1}'.");
 
     [Visitor]
     public void Visit(ClassDeclarationNode node) => Check(node);
@@ -20,13 +21,37 @@ public class InterfaceImplementationAnalyzer : Analyzer
     [Visitor]
     public void Visit(StructDeclarationNode node) => Check(node);
 
+    [Visitor]
+    public void Visit(ExtensionDeclarationNode node) => Check(node);
+
     private void Check(ASTNode node)
     {
-        if (Context.GetSymbol(node).Symbol is not TypeSymbol type)
-            return;
+        var symbol = Context.GetSymbol(node).Symbol;
+        IEnumerable<Symbol> members;
+        IEnumerable<TypeSymbol> interfaces;
+        DiagnosticDescription diagnostic;
+        string subject;
 
-        var members = ImplementationMembers(type).ToArray();
-        var contracts = type.Interfaces.SelectMany(contract => contract.AllInterfaces.Prepend(contract)).Distinct();
+        switch (symbol)
+        {
+            case TypeSymbol type:
+                members = ImplementationMembers(type);
+                interfaces = type.Interfaces;
+                diagnostic = MissingImplementation;
+                subject = type.FullyQualifiedName;
+                break;
+            case ExtensionSymbol extension:
+                members = extension.Members;
+                interfaces = extension.Interfaces;
+                diagnostic = MissingExtensionImplementation;
+                subject = extension.FullyQualifiedName;
+                break;
+            default:
+                return;
+        }
+
+        members = members.ToArray();
+        var contracts = interfaces.SelectMany(contract => contract.AllInterfaces.Prepend(contract)).Distinct();
 
         foreach (var contract in contracts)
         {
@@ -34,8 +59,7 @@ public class InterfaceImplementationAnalyzer : Analyzer
             {
                 bool? implemented = required switch
                 {
-                    MethodSymbol { Kind: MethodSymbol.MethodKind.Method, Accessibility: MemberAccessibility.Public } method
-                        when method.ReturnType != null && method.Parameters.All(parameter => parameter.Type != null)
+                    MethodSymbol { Kind: MethodSymbol.MethodKind.Method, Accessibility: MemberAccessibility.Public } method when method.ReturnType != null && method.Parameters.All(parameter => parameter.Type != null)
                         => members.OfType<MethodSymbol>().Any(candidate => Implements(candidate, method)),
                     PropertySymbol { Accessibility: MemberAccessibility.Public, Type: not null } property
                         => members.OfType<PropertySymbol>().Any(candidate => Implements(candidate, property)),
@@ -43,7 +67,7 @@ public class InterfaceImplementationAnalyzer : Analyzer
                 };
 
                 if (implemented == false)
-                    Context.DiagnosticContext?.Report(MissingImplementation, node.Span.StartToken?.Location, type.FullyQualifiedName, Display(required));
+                    Context.DiagnosticContext?.Report(diagnostic, node.Span.StartToken?.Location, subject, Display(required));
             }
         }
     }

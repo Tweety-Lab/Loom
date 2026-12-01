@@ -6,7 +6,9 @@ using static Loom.Parser.Tokenizer.Token;
 
 namespace Loom.Parser.Literals;
 
-/// <summary> Parses the 'true' and 'false' literals. </summary>
+/// <summary>
+/// Parses the 'true' and 'false' literals.
+/// </summary>
 public class BooleanLiteralParser : ILiteralParser<bool>
 {
     public static readonly DiagnosticDescription ExpectedBoolean = new($"LM{Code:D4}", Diagnostic.DiagnosticLevel.Error, "Expected 'true' or 'false', found '{0}'.");

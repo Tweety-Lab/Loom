@@ -7,7 +7,9 @@ using static Loom.Parser.Tokenizer.Token;
 
 namespace Loom.Parser.Literals;
 
-/// <summary> Parses character literals into the Unicode scalar values they represent. </summary>
+/// <summary>
+/// Parses character literals into the Unicode scalar values they represent.
+/// </summary>
 public class CharacterLiteralParser : ILiteralParser<int>
 {
     public static readonly DiagnosticDescription ExpectedCharacter = new($"LM{Code:D4}", Diagnostic.DiagnosticLevel.Error, "Expected a character literal, found '{0}'.");

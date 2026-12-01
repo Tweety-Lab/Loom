@@ -16,7 +16,6 @@ internal sealed class AddressOfEmitter : IIntrinsicEmitter
     }
 }
 
-
 [IntrinsicEmitter("Standard::Memory::Unsafe::Read")]
 internal sealed class ReadEmitter : IIntrinsicEmitter
 {

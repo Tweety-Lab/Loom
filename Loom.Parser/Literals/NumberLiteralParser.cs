@@ -7,7 +7,9 @@ using static Loom.Parser.Tokenizer.Token;
 
 namespace Loom.Parser.Literals;
 
-/// <summary> Parses integer literals. </summary>
+/// <summary>
+/// Parses integer literals.
+/// </summary>
 public class NumberLiteralParser : ILiteralParser<int>
 {
     public static readonly DiagnosticDescription ExpectedNumber = new($"LM{Code:D4}", Diagnostic.DiagnosticLevel.Error, "Expected a number literal, found '{0}'.");
