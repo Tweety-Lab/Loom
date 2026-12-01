@@ -1,0 +1,55 @@
+name: .NET Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - rid: win-x64
+            runner: windows-latest
+            archive: zip
+          - rid: linux-x64
+            runner: ubuntu-latest
+            archive: tar.gz
+          - rid: linux-arm64
+            runner: ubuntu-24.04-arm
+            archive: tar.gz
+          - rid: osx-x64
+            runner: macos-15-intel
+            archive: tar.gz
+          - rid: osx-arm64
+            runner: macos-latest
+            archive: tar.gz
+
+    runs-on: ${{ matrix.runner }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Publish
+        run: dotnet publish Loom.CLI/Loom.CLI.csproj -c Release -r ${{ matrix.rid }} --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
+
+      - name: Package Windows
+        if: matrix.archive == 'zip'
+        shell: pwsh
+        run: Compress-Archive -Path publish/* -DestinationPath loom-${{ matrix.rid }}.zip
+
+      - name: Package Unix
+        if: matrix.archive == 'tar.gz'
+        run: tar -czf loom-${{ matrix.rid }}.tar.gz -C publish .
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: loom-${{ matrix.rid }}.*
