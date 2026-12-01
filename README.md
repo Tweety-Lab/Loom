@@ -20,6 +20,9 @@ Loom is an object-oriented systems programming language that combines the perfor
 - Add the extracted directory containing the `loom` executable to your system's PATH.
 - Run the `loom` terminal command to get started!
 
+### IDE Integration
+Each release ships with a `.vsix` Visual Studio extension that adds Loom Language Support. This is compiled from `Integration/Loom.Integration.VisualStudio`.
+
 ## Samples
 Samples of various language features can be found in the `Loom.Samples` project.
 
