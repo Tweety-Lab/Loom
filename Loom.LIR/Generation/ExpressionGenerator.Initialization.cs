@@ -46,7 +46,7 @@ internal partial class ExpressionGenerator
 
         return type.KnownType switch
         {
-            TypeSymbol.DefaultType.Char => new LIRConstantCharValue(0),
+            TypeSymbol.DefaultType.Char => new LIRConstantCharValue(32), // ' '
             TypeSymbol.DefaultType.I32 => new LIRConstantIntValue(0),
             TypeSymbol.DefaultType.Bool => new LIRConstantBoolValue(false),
             TypeSymbol.DefaultType.IPtr => new LIRConstantIntValue(0),

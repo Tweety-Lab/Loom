@@ -21,7 +21,7 @@ module Standard
 			{
 				// They're calling it the worst code of all time
 				i32 digit = number % 10;
-				char character = ' ';
+				char character = default;
 
 				if (digit == 0)
 					character = '0';

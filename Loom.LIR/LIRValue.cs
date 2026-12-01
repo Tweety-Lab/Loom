@@ -7,7 +7,9 @@ public abstract class LIRValue
     public abstract LIRType Type { get; }
 }
 
-/// <summary> A reference to a named temporary e.g. %0, %x </summary>
+/// <summary>
+/// A reference to a named temporary e.g. %0, %x
+/// </summary>
 public class LIRTempValue : LIRValue
 {
     public string ID { get; }
@@ -34,7 +36,9 @@ public class LIRConstantIntValue : LIRValue
     public LIRConstantIntValue(int value) => Value = value;
 }
 
-/// <summary> A single Unicode scalar value, e.g. U+0041 ('A'). </summary>
+/// <summary>
+/// A single Unicode scalar value, e.g. U+0041 ('A').
+/// </summary>
 public class LIRConstantCharValue : LIRValue
 {
     /// <summary> The Unicode scalar value. </summary>
@@ -47,7 +51,9 @@ public class LIRConstantCharValue : LIRValue
     public LIRConstantCharValue(int value) => Value = value;
 }
 
-/// <summary> A constant array of values, e.g. the initializer of a global. </summary>
+/// <summary>
+/// A constant array of values, e.g. the initializer of a global.
+/// </summary>
 public class LIRConstantArrayValue : LIRValue
 {
     /// <summary> The elements of the array. </summary>
@@ -112,7 +118,9 @@ public class LIRConstantBoolValue : LIRValue
     public LIRConstantBoolValue(bool value) => Value = value;
 }
 
-/// <summary> A null pointer, i.e. the default value of a reference type. </summary>
+/// <summary>
+/// A null pointer, i.e. the default value of a reference type.
+/// </summary>
 public class LIRNullValue : LIRValue
 {
     /// <inheritdoc/>
@@ -123,7 +131,9 @@ public class LIRNullValue : LIRValue
     public LIRNullValue(LIRType type) => Type = type;
 }
 
-/// <summary> The default (zero) value of an arbitrary type, e.g. the value of default(T). </summary>
+/// <summary>
+/// The default (zero) value of an arbitrary type, e.g. the value of default(T).
+/// </summary>
 public class LIRDefaultValue : LIRValue
 {
     /// <inheritdoc/>
