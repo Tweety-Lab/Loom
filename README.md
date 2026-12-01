@@ -8,8 +8,7 @@
 
 <p>
   <a href="#installation">Installation</a> |
-  <a href="#samples">Samples</a> |
-  <a href="#samples">Contributing</a>
+  <a href="#samples">Samples</a>
 </p>
 
 Loom is an object-oriented systems programming language that combines the performance and portability of low-level languages with the developer experience of high-level languages.
