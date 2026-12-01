@@ -130,7 +130,7 @@ internal sealed class SemanticTokensHandler(ParsedDocumentStore documents, Docum
         TypeParameterNode parameter => parameter.Name,
         TypeNode type => type.Base,
         LocalDeclarationStatementNode declaration => declaration.Variable.Name,
-        IdentifierNameNode identifier => identifier.Token,
+        IdentifierNameNode identifier when identifier.Token.Type != Token.TokenType.Self => identifier.Token,
         _ => null
     };
 

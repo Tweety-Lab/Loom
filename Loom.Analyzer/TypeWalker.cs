@@ -147,6 +147,19 @@ internal class TypeWalker : ASTWalker
     [Visitor]
     public void Visit(IdentifierNameNode node)
     {
+        if (node.Token.Type == Parser.Tokenizer.Token.TokenType.Self)
+        {
+            if (ResolveSelfType(node) is { } selfType)
+            {
+                Context.ExpressionTypes[node] = selfType;
+
+                if (Context.GetSymbol(node).Symbol is ParameterSymbol self)
+                    self.Type = selfType;
+            }
+
+            return;
+        }
+
         var symbol = Context.GetSymbol(node).Symbol;
 
         if (symbol == null)
@@ -307,6 +320,16 @@ internal class TypeWalker : ASTWalker
             }) as ArrayTypeSymbol;
 
         return array != null;
+    }
+
+    private TypeSymbol? ResolveSelfType(ASTNode node)
+    {
+        MethodSymbol? method = Context.GetEnclosingMethod(node);
+
+        if (method is null || method.IsStatic)
+            return null;
+
+        return method.ContainingType ?? method.ContainingExtension?.BaseType;
     }
 
     private TypeSymbol? ResolveFuncType(ASTNode context, MethodSymbol method)

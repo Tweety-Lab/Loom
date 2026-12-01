@@ -72,6 +72,18 @@ public class AnalysisContext
     /// <summary> Gets the immediate parent of the given <see cref="ASTNode"/>. </summary>
     public ASTNode? GetParent(ASTNode node) => Parents.TryGetValue(node, out var parent) ? parent : null;
 
+    /// <summary> Gets the innermost method-like declaration that contains <paramref name="node"/>. </summary>
+    public MethodSymbol? GetEnclosingMethod(ASTNode node)
+    {
+        for (ASTNode? current = node; current != null; current = GetParent(current))
+        {
+            if (current is MethodDeclarationNode or OperatorDeclarationNode or ConstructorDeclarationNode or DestructorDeclarationNode or AccessorNode)
+                return GetSymbol(current).Symbol as MethodSymbol;
+        }
+
+        return null;
+    }
+
     /// <summary> Runs the given <see cref="ProgramNode"/>s through the Semantic Analyzer. </summary>
     public void Analyze(IEnumerable<ProgramNode> roots)
     {

@@ -8,7 +8,11 @@ module Standard
 		/// @inheritdoc
 		public unique string ToString()
 		{
-			return "1" + "0";
+			unique string result = new string("");
+
+			bool isNegative = self < 0;
+
+			return result;
 		}
 	}
 }

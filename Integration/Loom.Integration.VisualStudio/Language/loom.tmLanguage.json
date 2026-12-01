@@ -250,6 +250,10 @@
         {
           "name": "keyword.other.constraint.loom",
           "match": "\\ballows\\b"
+        },
+        {
+          "name": "variable.language.self.loom",
+          "match": "\\bself\\b"
         }
       ]
     },

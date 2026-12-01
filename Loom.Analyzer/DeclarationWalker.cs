@@ -473,6 +473,14 @@ internal class DeclarationWalker : ASTVisitor
         {
             CurrentSymbol = symbol;
             Context.Bind(node, symbol);
+
+            if (symbol is MethodSymbol method && !method.IsStatic && (method.ContainingType != null || method.ContainingExtension != null))
+                CurrentTable.Define(new ParameterSymbol("self")
+                {
+                    DeclaringSymbol = method,
+                    PointerType = PointerType.Ref,
+                    IsMutable = true
+                });
         }
 
         body();

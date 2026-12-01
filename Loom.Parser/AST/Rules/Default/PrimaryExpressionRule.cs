@@ -39,7 +39,7 @@ public class PrimaryExpressionRule : ParserRule<ExpressionNode>
         if (TryRunRule<SizeOfExpressionRule, SizeOfExpressionNode>(out var sizeOfExpression))
             return sizeOfExpression;
 
-        if (Parser.Reader.Current.Type is TokenType.Identifier)
+        if (Parser.Reader.Current.Type is TokenType.Identifier or TokenType.Self)
             return new IdentifierNameNode(Parser.Reader.Advance());
 
         throw new ParseFailureException(Parser.Reader.Current, $"Unexpected token: '{Parser.Reader.Current.Text}' type={Parser.Reader.Current.Type}");

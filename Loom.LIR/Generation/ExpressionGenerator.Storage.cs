@@ -62,6 +62,9 @@ internal partial class ExpressionGenerator
 
     private LIRValue EmitIdentifierAddress(IdentifierNameNode ident)
     {
+        if (ident.Token.Type == Parser.Tokenizer.Token.TokenType.Self)
+            return EmitSelfParameter();
+
         if (IsParameter(ident))
         {
             if (IsValueType(ident))
@@ -74,7 +77,15 @@ internal partial class ExpressionGenerator
         return IsValueType(ident) ? storage : Generator.EmitLoad(storage);
     }
 
-    private LIRValue EmitVariableValue(IdentifierNameNode ident) => IsParameter(ident) ? EmitParameterValue(ident.BaseName) : Generator.EmitLoad(EmitStorage(ident));
+    private LIRValue EmitVariableValue(IdentifierNameNode ident)
+    {
+        if (!IsParameter(ident))
+            return Generator.EmitLoad(EmitStorage(ident));
+
+        var value = EmitParameterValue(ident.BaseName);
+        return IsValueType(ident) && value.Type is LIRPointerType ? Generator.EmitLoad(value) : value;
+    }
+
     private LIRValue EmitVariableValue(ExpressionNode node) => Generator.EmitLoad(EmitStorage(node));
 
     private bool IsParameter(IdentifierNameNode ident) => !locals.ContainsKey(ident.BaseName) && context.AnalysisContext.GetSymbol(ident).Symbol is ParameterSymbol;

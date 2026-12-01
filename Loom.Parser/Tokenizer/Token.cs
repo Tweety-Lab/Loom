@@ -157,6 +157,7 @@ public class Token
         [Keyword("false")] False,
         [Keyword("default")] Default,
         [Keyword("sizeof")] SizeOf,
+        [Keyword("self")] Self,
 
         [Keyword("if")] If,
         [Keyword("while")] While,
