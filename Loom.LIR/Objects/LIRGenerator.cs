@@ -93,6 +93,7 @@ public class LIRGenerator
     public LIRTempValue EmitSub(LIRValue left, LIRValue right) => Emit(LIROpCode.Sub, left.Type, left, right);
     public LIRTempValue EmitMul(LIRValue left, LIRValue right) => Emit(LIROpCode.Mul, left.Type, left, right);
     public LIRTempValue EmitDiv(LIRValue left, LIRValue right) => Emit(LIROpCode.Div, left.Type, left, right);
+    public LIRTempValue EmitMod(LIRValue left, LIRValue right) => Emit(LIROpCode.Mod, left.Type, left, right);
 
     public LIRTempValue EmitLoad(LIRValue pointer)
     {

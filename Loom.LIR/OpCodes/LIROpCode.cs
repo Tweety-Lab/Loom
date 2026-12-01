@@ -37,6 +37,7 @@ public readonly struct LIROpCode : IEquatable<LIROpCode>
     public static readonly LIROpCode Sub = new LIROpCode("sub", CodeType.Arithmetic, true);
     public static readonly LIROpCode Mul = new LIROpCode("mul", CodeType.Arithmetic, true);
     public static readonly LIROpCode Div = new LIROpCode("div", CodeType.Arithmetic, true);
+    public static readonly LIROpCode Mod = new LIROpCode("mod", CodeType.Arithmetic, true);
 
     public static readonly LIROpCode Alloca = new LIROpCode("alloca", CodeType.Memory, true);
     public static readonly LIROpCode Load = new LIROpCode("load", CodeType.Memory, true);

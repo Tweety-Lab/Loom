@@ -106,6 +106,7 @@ public class Token
         [Character('-'), Operator] Minus,
         [Character('*'), Operator] Star,
         [Character('/'), Operator] Slash,
+        [Character('%'), Operator] Percentage,
         [Character('\\')] BackSlash,
 
         [Character('!')] Exclamation,

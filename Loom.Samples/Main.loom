@@ -76,8 +76,10 @@ module Samples::Main
         
         i32 val = 10;
         println(val.ToString());
+
+        i32 finalVal = val % 3;
         
-        return obj.Number;
+        return finalVal;
     }
 
     export void OptionalPrint(PrintType type)

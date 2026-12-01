@@ -13,7 +13,7 @@ public class MultiplicativeExpressionRule : ParserRule<ExpressionNode>
     {
         var left = RunRule<UnaryExpressionRule, ExpressionNode>();
 
-        while (Parser.Reader.Current.Type is TokenType.Star or TokenType.Slash)
+        while (Parser.Reader.Current.Type is TokenType.Star or TokenType.Slash or TokenType.Percentage)
         {
             var op = Parser.Reader.Advance();
             var right = RunRule<UnaryExpressionRule, ExpressionNode>();

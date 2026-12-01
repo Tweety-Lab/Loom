@@ -90,6 +90,7 @@ internal partial class ExpressionGenerator
             Parser.Tokenizer.Token.TokenType.Minus => Generator.EmitSub(left, right),
             Parser.Tokenizer.Token.TokenType.Star => Generator.EmitMul(left, right),
             Parser.Tokenizer.Token.TokenType.Slash => Generator.EmitDiv(left, right),
+            Parser.Tokenizer.Token.TokenType.Percentage => Generator.EmitMod(left, right),
             Parser.Tokenizer.Token.TokenType.EqualEqual => Generator.EmitCmpEq(left, right),
             Parser.Tokenizer.Token.TokenType.NotEqual => Generator.EmitCmpNe(left, right),
             Parser.Tokenizer.Token.TokenType.Less => Generator.EmitCmpLt(left, right),
