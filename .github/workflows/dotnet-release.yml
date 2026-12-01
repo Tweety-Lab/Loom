@@ -77,7 +77,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: vsix
-          path: release-assets/loom-vs2022.vsix
+          path: release-assets/loom-vs.vsix
+          if-no-files-found: error
 
   create-release:
     needs: [publish-cli, publish-vsix]
