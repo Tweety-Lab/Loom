@@ -15,6 +15,12 @@
 Loom is an object-oriented systems programming language that combines the performance and portability of low-level languages with the developer experience of high-level languages.
 </div>
 
+## Installation
+- Download the [Latest Release](https://github.com/Tweety-Lab/Loom/releases/latest) for your platform.
+- Extract the downloaded archive.
+- Add the extracted directory containing the `loom` executable to your system's PATH.
+- Run the `loom` terminal command to get started!
+
 ## Samples
 Samples of various language features can be found in the `Loom.Samples` project.
 
