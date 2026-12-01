@@ -25,7 +25,7 @@ Loom is an object-oriented systems programming language that combines the perfor
 Each release ships with a `.vsix` Visual Studio extension that adds Loom Language Support. This is compiled from `Integration/Loom.Integration.VisualStudio`.
 
 ## Learn Loom 
-Currently, the best and quickest way to learn how Loom works is by reading through the provided **Samples** (Loom.Samples). For further in-depth concepts, see the **Standard Library** (Loom.Standard).
+Currently, the best and quickest way to learn how Loom works is by reading through the provided **Samples** (`Loom.Samples`). For further in-depth concepts, see the **Standard Library** (`Loom.Standard`).
 
 ## Samples
 Samples of various language features can be found in the `Loom.Samples` project.
