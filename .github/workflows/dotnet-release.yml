@@ -1,4 +1,4 @@
-name: .NET Release
+name: Release
 
 on:
   push:
@@ -8,7 +8,7 @@ permissions:
   contents: write
 
 jobs:
-  publish:
+  publish-cli:
     strategy:
       fail-fast: false
       matrix:
@@ -38,18 +38,59 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
-      - name: Publish
+      - name: Publish CLI
         run: dotnet publish Loom.CLI/Loom.CLI.csproj -c Release -r ${{ matrix.rid }} --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -o publish
 
-      - name: Package Windows
+      - name: Package Windows CLI
         if: matrix.archive == 'zip'
         shell: pwsh
         run: Compress-Archive -Path publish/* -DestinationPath loom-${{ matrix.rid }}.zip
 
-      - name: Package Unix
+      - name: Package Unix CLI
         if: matrix.archive == 'tar.gz'
         run: tar -czf loom-${{ matrix.rid }}.tar.gz -C publish .
 
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cli-${{ matrix.rid }}
+          path: loom-${{ matrix.rid }}.*
+
+  publish-vsix:
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build Visual Studio extension
+        run: dotnet build Integration/Loom.Integration.VisualStudio/Loom.Integration.VisualStudio.csproj -c Release -p:DebugType=None
+
+      - name: Stage VSIX
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path release-assets | Out-Null
+          Copy-Item Integration/Loom.Integration.VisualStudio/bin/Release/net472/Loom.Integration.VisualStudio.vsix release-assets/loom-vs2022.vsix
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vsix
+          path: release-assets/loom-vs2022.vsix
+
+  create-release:
+    needs: [publish-cli, publish-vsix]
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: "*"
+          path: release-assets
+          merge-multiple: true
+
       - uses: softprops/action-gh-release@v2
         with:
-          files: loom-${{ matrix.rid }}.*
+          files: release-assets/*
+          generate_release_notes: true
