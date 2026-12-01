@@ -82,6 +82,16 @@ module Standard
 			return new string(characters);
 		}
 
+		/// @brief Adds a character to the end of a string.
+		/// @return New string containing the result.
+		public static unique string operator+(ref string left, char right)
+		{
+			unique Vector<char> characters = new Vector<char>(left.characters.Count + 1);
+			characters.AddRange(left.characters);
+			characters.Add(right);
+			return new string(characters);
+		}
+
 		/// @brief Adds a char slice to a string.
 		/// @return New string containing the result.
 		public static unique string operator+(Slice<char> left, ref string right)

@@ -74,12 +74,10 @@ module Samples::Main
 
         OptionalPrint(PrintType.Print);
         
-        i32 val = 10;
+        i32 val = 1234;
         println(val.ToString());
-
-        i32 finalVal = val % 3;
         
-        return finalVal;
+        return 0;
     }
 
     export void OptionalPrint(PrintType type)

@@ -8,9 +8,51 @@ module Standard
 		/// @inheritdoc
 		public unique string ToString()
 		{
+			if (self == 0)
+				return new string("0");
+
 			unique string result = new string("");
 
-			bool isNegative = self < 0;
+			i64 number = self;
+			char[11] buffer = [];
+			i32 index = 11;
+			
+			while (number > 0)
+			{
+				// They're calling it the worst code of all time
+				i32 digit = number % 10;
+				char character = ' ';
+
+				if (digit == 0)
+					character = '0';
+				if (digit == 1)
+					character = '1';
+				if (digit == 2)
+					character = '2';
+				if (digit == 3)
+					character = '3';
+				if (digit == 4)
+					character = '4';
+				if (digit == 5)
+					character = '5';
+				if (digit == 6)
+					character = '6';
+				if (digit == 7)
+					character = '7';
+				if (digit == 8)
+					character = '8';
+				if (digit == 9)
+					character = '9';
+
+				buffer[--index] = character;
+				number = number / 10;
+			}
+
+			for (i32 i = index; i < 11; i++)
+			{
+				char bufferChar = buffer[i];
+				result = result + bufferChar;
+			}
 
 			return result;
 		}
