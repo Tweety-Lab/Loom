@@ -1,3 +1,5 @@
+import Standard::FFI;
+
 module Standard
 {
 	/// @brief Represents a reusable, callable block of code.
@@ -12,6 +14,7 @@ module Standard
 		}
 
 		/// @brief Invokes the function.
+		[ExternInfo(ExternTarget.Intrinsic)]
 		public extern unique ReturnT Invoke();
 	}
 
@@ -27,6 +30,7 @@ module Standard
 		}
 
 		/// @brief Invokes the function.
+		[ExternInfo(ExternTarget.Intrinsic)]
 		public extern unique ReturnT Invoke(Arg0T arg0);
 	}
 
@@ -42,6 +46,7 @@ module Standard
 		}
 
 		/// @brief Invokes the function.
+		[ExternInfo(ExternTarget.Intrinsic)]
 		public extern unique ReturnT Invoke(Arg0T arg0, Arg1T arg1);
 	}
 }
