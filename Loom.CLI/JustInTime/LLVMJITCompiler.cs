@@ -1,7 +1,6 @@
 ﻿
 using LLVMSharp.Interop;
 using Loom.Analyzer.Symbols;
-using Loom.CodeGen.LLVM;
 using Loom.LIR;
 using Loom.LIR.Generation;
 using Loom.LIR.Objects;
@@ -17,13 +16,7 @@ public sealed class LLVMJITCompiler : IJITCompiler
     /// <inheritdoc/>
     public bool TryInitialize(LoomProject project)
     {
-        if (LLVM.InitializeNativeTarget() != 0)
-            return false;
-
-        if (LLVM.InitializeNativeAsmPrinter() != 0)
-            return false;
-
-        if (LLVM.InitializeNativeAsmParser() != 0)
+        if (!LLVMTarget.TryInitialize(out _))
             return false;
 
         Project = project;
@@ -39,21 +32,19 @@ public sealed class LLVMJITCompiler : IJITCompiler
             return false;
 
         LIRCompilationUnit unit = Project.CompilationContext.CompilationUnits.First(unit => unit.AllFunctions.Any(function => function.Name == LinkageNameResolver.LinkageName(method)));
-
-        LLVMTranslatorPass translator = new LLVMTranslatorPass();
-        translator.Run(unit);
+        LLVMModuleRef module = LLVMTarget.Translate(unit);
 
         Console.WriteLine("===== LLVM IR =====");
-        Console.WriteLine(translator.Result.ToString());
+        Console.WriteLine(module.ToString());
 
-        if (!translator.Result.TryVerify(LLVMVerifierFailureAction.LLVMPrintMessageAction, out string message))
+        if (!LLVMTarget.TryVerify(module, out string? verificationError))
         {
-            Console.WriteLine($"Failed to verify the generated LLVM module: {message}");
+            Console.WriteLine(verificationError);
             return false;
         }
 
-        LLVMExecutionEngineRef engine = translator.Result.CreateExecutionEngine();
-        LLVMValueRef main = translator.Result.GetNamedFunction(LinkageNameResolver.LinkageName(method));
+        LLVMExecutionEngineRef engine = module.CreateExecutionEngine();
+        LLVMValueRef main = module.GetNamedFunction(LinkageNameResolver.LinkageName(method));
         LLVMGenericValueRef result = engine.RunFunction(main, []);
 
         jitResult = new LLVMJITResult { Value = result };

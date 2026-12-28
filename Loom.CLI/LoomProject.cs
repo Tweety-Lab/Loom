@@ -23,6 +23,9 @@ public sealed class LoomProject
     /// <summary> The name of the <see cref="LoomProject"/>. </summary>
     public string Name { get; }
 
+    /// <summary> The directory containing the project file. </summary>
+    public string ProjectDirectory { get; }
+
     /// <summary> Paths to all source files in the <see cref="LoomProject"/>. </summary>
     public string[] SourceFiles { get; }
 
@@ -39,8 +42,8 @@ public sealed class LoomProject
         Name = Path.GetFileNameWithoutExtension(lmprojpath);
         CompilationContext.ProjectName = Name;
 
-        string projectDirectory = Path.GetDirectoryName(Path.GetFullPath(lmprojpath))!;
-        SourceFiles = Directory.GetFiles(projectDirectory, "*.loom", SearchOption.AllDirectories);
+        ProjectDirectory = Path.GetDirectoryName(Path.GetFullPath(lmprojpath))!;
+        SourceFiles = Directory.GetFiles(ProjectDirectory, "*.loom", SearchOption.AllDirectories);
 
         // Add standard lib source files
         // Dumbest very temporary hack ever

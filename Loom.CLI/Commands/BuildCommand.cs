@@ -15,6 +15,9 @@ internal class BuildCommand : Command
     [Option('t', "target")]
     public string? Target { get; set; }
 
+    [Option('o', "output")]
+    public string? Output { get; set; }
+
     /// <inheritdoc/>
     public override void Execute()
     {
@@ -23,7 +26,7 @@ internal class BuildCommand : Command
             throw new Exception("Build Failed.");
     }
 
-    public LoomProject? Build()
+    public LoomProject? Build(bool link = true)
     {
         string? lmprojPath = null;
 
@@ -36,6 +39,20 @@ internal class BuildCommand : Command
         if (project.Build() != LoomProject.BuildResult.Success)
         {
             PrintDiagnostics(project.CompilationContext.DiagnosticContext);
+            return null;
+        }
+
+        if (!link || project.CompilationContext.AnalysisContext.EntryPoint == null)
+            return project;
+
+        Linker linker = new(Target);
+        string outputPath = Output is null ? System.IO.Path.Combine(project.ProjectDirectory, "bin", project.Name + (OperatingSystem.IsWindows() ? ".exe" : string.Empty)) : System.IO.Path.GetFullPath(Output);
+
+        if (!linker.TryLink(project, outputPath, out string? error))
+        {
+            if (!string.IsNullOrWhiteSpace(error))
+                Console.Error.WriteLine(error);
+
             return null;
         }
 

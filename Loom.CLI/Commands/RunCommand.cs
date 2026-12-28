@@ -16,7 +16,7 @@ internal class RunCommand : Command
         BuildCommand builder = new BuildCommand();
         builder.Path = Path;
 
-        LoomProject? project = builder.Build();
+        LoomProject? project = builder.Build(link: false);
         if (project == null)
             throw new Exception("Build Failed.");
 
