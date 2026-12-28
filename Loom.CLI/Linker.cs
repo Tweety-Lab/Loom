@@ -33,9 +33,6 @@ public sealed class Linker
 
         using var ownedModule = module;
 
-        if (!LLVMTarget.TryVerify(module, out error))
-            return false;
-
         if (!LLVMTarget.TryCreateTargetMachine(TargetTriple, project.CompilationContext.SettingsContext, out LLVMTargetMachineRef machine, out error))
             return false;
 
@@ -44,6 +41,12 @@ public sealed class Linker
             LLVMTarget.SetModuleTarget(module, machine, TargetTriple);
 
             if (!TryAddEntryPoint(project, module, out error))
+                return false;
+
+            if (!LLVMTarget.TryOptimize(module, machine, project.CompilationContext.SettingsContext, out error))
+                return false;
+
+            if (!LLVMTarget.TryVerify(module, out error))
                 return false;
 
             string fullOutputPath = Path.GetFullPath(outputPath);

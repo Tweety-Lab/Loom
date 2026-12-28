@@ -3,23 +3,13 @@ using Loom.CodeGen.LLVM;
 using Loom.Common;
 using Loom.LIR;
 using Loom.LIR.Objects;
-using System.Runtime.InteropServices;
 
 namespace Loom.CLI;
 
 internal static class LLVMTarget
 {
     /// <summary> The default target triple for the host platform. </summary>
-    public static string DefaultTargetTriple
-    {
-        get
-        {
-            unsafe
-            {
-                return Marshal.PtrToStringUTF8((IntPtr)LLVM.GetDefaultTargetTriple()) ?? string.Empty;
-            }
-        }
-    }
+    public static string DefaultTargetTriple => LLVMTargetRef.DefaultTriple;
 
     /// <summary> Initializes the native LLVM target and assembly components. </summary>
     /// <returns> <see langword="true"/> if initialization succeeded; otherwise, <see langword="false"/>. </returns>
@@ -91,8 +81,45 @@ internal static class LLVMTarget
 
         if (!hasModule)
             error = "The project did not produce any LLVM modules.";
+        else
+            ApplySettings(module, project.CompilationContext.SettingsContext);
 
         return hasModule;
+    }
+
+    /// <summary> Applies code generation settings from <paramref name="settings"/> to <paramref name="module"/>. </summary>
+    public static void ApplySettings(LLVMModuleRef module, SettingsContext settings)
+    {
+        switch (settings.OptimizationLevel)
+        {
+            case OptimizationLevel.Size:
+                AddFunctionAttribute(module, "optsize");
+                break;
+
+            case OptimizationLevel.SizeAggressive:
+                AddFunctionAttribute(module, "optsize");
+                AddFunctionAttribute(module, "minsize");
+                break;
+        }
+    }
+
+    private static unsafe void AddFunctionAttribute(LLVMModuleRef module, string name)
+    {
+        using MarshaledString marshaledName = new(name);
+        uint kind = LLVM.GetEnumAttributeKindForName(marshaledName.Value, (nuint)name.Length);
+
+        if (kind == 0)
+            return;
+
+        LLVMAttributeRef attribute = module.Context.CreateEnumAttribute(kind, 0);
+
+        for (LLVMValueRef function = module.FirstFunction; function.Handle != IntPtr.Zero; function = function.NextFunction)
+        {
+            if (function.IsDeclaration)
+                continue;
+
+            function.AddAttributeAtIndex(LLVMAttributeIndex.LLVMAttributeFunctionIndex, attribute);
+        }
     }
 
     /// <summary> Verifies <paramref name="module"/>. </summary>
@@ -123,7 +150,7 @@ internal static class LLVMTarget
             triple,
             "generic",
             string.Empty,
-            ToLLVMCodeGenOptLevel(settings.OptimizationLevel),
+            ToLLVMCodeGenOptLevel(settings),
             LLVMRelocMode.LLVMRelocPIC,
             LLVMCodeModel.LLVMCodeModelDefault);
 
@@ -136,13 +163,57 @@ internal static class LLVMTarget
         return true;
     }
 
-    /// <summary> Maps a Loom <see cref="OptimizationLevel"/> to LLVM's code generation optimization level. </summary>
-    public static LLVMCodeGenOptLevel ToLLVMCodeGenOptLevel(OptimizationLevel level) => level switch
+    /// <summary> Runs LLVM's optimization pipeline on <paramref name="module"/> according to <paramref name="settings"/>. </summary>
+    public static unsafe bool TryOptimize(LLVMModuleRef module, LLVMTargetMachineRef machine, SettingsContext settings, out string? error)
+    {
+        error = null;
+        string? pipeline = GetOptimizationPipeline(settings);
+
+        if (pipeline is null)
+            return true;
+
+        using MarshaledString marshaledPipeline = new(pipeline);
+        LLVMPassBuilderOptionsRef options = LLVMPassBuilderOptionsRef.Create();
+
+        try
+        {
+            options.SetVerifyEach(true);
+
+            LLVMErrorRef passError = LLVM.RunPasses(module, marshaledPipeline.Value, machine, options);
+
+            if (passError.Handle == IntPtr.Zero)
+                return true;
+
+            error = $"Failed to optimize LLVM module: {SpanExtensions.AsString(LLVM.GetErrorMessage(passError))}";
+            LLVM.ConsumeError(passError);
+            return false;
+        }
+        finally
+        {
+            options.Dispose();
+        }
+    }
+
+    private static string? GetOptimizationPipeline(SettingsContext settings) => settings.OptimizationLevel switch
+    {
+        OptimizationLevel.None => null,
+        OptimizationLevel.Minimal => "default<O1>",
+        OptimizationLevel.Default => "default<O2>",
+        OptimizationLevel.Aggressive => "default<O3>",
+        OptimizationLevel.Size => "default<Os>",
+        OptimizationLevel.SizeAggressive => "default<Oz>",
+        _ => null
+    };
+
+    /// <summary> Maps a Loom <see cref="SettingsContext"/> to LLVM's code generation optimization level. </summary>
+    public static LLVMCodeGenOptLevel ToLLVMCodeGenOptLevel(SettingsContext settings) => settings.OptimizationLevel switch
     {
         OptimizationLevel.None => LLVMCodeGenOptLevel.LLVMCodeGenLevelNone,
         OptimizationLevel.Minimal => LLVMCodeGenOptLevel.LLVMCodeGenLevelLess,
         OptimizationLevel.Default => LLVMCodeGenOptLevel.LLVMCodeGenLevelDefault,
         OptimizationLevel.Aggressive => LLVMCodeGenOptLevel.LLVMCodeGenLevelAggressive,
+        OptimizationLevel.Size => LLVMCodeGenOptLevel.LLVMCodeGenLevelDefault,
+        OptimizationLevel.SizeAggressive => LLVMCodeGenOptLevel.LLVMCodeGenLevelDefault,
         _ => LLVMCodeGenOptLevel.LLVMCodeGenLevelDefault
     };
 
@@ -156,7 +227,9 @@ internal static class LLVMTarget
         {
             unsafe
             {
-                module.DataLayout = Marshal.PtrToStringUTF8((IntPtr)LLVM.CopyStringRepOfTargetData(dataLayout)) ?? string.Empty;
+                sbyte* layout = LLVM.CopyStringRepOfTargetData(dataLayout);
+                module.DataLayout = SpanExtensions.AsString(layout);
+                LLVM.DisposeMessage(layout);
             }
         }
         finally

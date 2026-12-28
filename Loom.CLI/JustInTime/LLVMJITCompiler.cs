@@ -33,6 +33,25 @@ public sealed class LLVMJITCompiler : IJITCompiler
 
         LIRCompilationUnit unit = Project.CompilationContext.CompilationUnits.First(unit => unit.AllFunctions.Any(function => function.Name == LinkageNameResolver.LinkageName(method)));
         LLVMModuleRef module = LLVMTarget.Translate(unit);
+        LLVMTarget.ApplySettings(module, Project.CompilationContext.SettingsContext);
+
+        if (LLVMTarget.TryCreateTargetMachine(LLVMTarget.DefaultTargetTriple, Project.CompilationContext.SettingsContext, out LLVMTargetMachineRef machine, out _))
+        {
+            try
+            {
+                LLVMTarget.SetModuleTarget(module, machine, LLVMTarget.DefaultTargetTriple);
+
+                if (!LLVMTarget.TryOptimize(module, machine, Project.CompilationContext.SettingsContext, out string? optimizeError))
+                {
+                    Console.WriteLine(optimizeError);
+                    return false;
+                }
+            }
+            finally
+            {
+                LLVMTarget.DisposeTargetMachine(machine);
+            }
+        }
 
         Console.WriteLine("===== LLVM IR =====");
         Console.WriteLine(module.ToString());
