@@ -24,6 +24,9 @@ public class UnaryExpressionRule : ParserRule<ExpressionNode>
             return new IncrementExpressionNode(RunRule<UnaryExpressionRule, ExpressionNode>(), op, true);
         }
 
+        if (Parser.Reader.Check(TokenType.LParen) && TryRunRule<CastExpressionRule, CastExpressionNode>(out var cast))
+            return cast;
+
         return RunRule<PostfixExpressionRule, ExpressionNode>();
     }
 }

@@ -19,30 +19,8 @@ module Standard
 			
 			while (number > 0)
 			{
-				// They're calling it the worst code of all time
 				i32 digit = number % 10;
-				char character = default;
-
-				if (digit == 0)
-					character = '0';
-				if (digit == 1)
-					character = '1';
-				if (digit == 2)
-					character = '2';
-				if (digit == 3)
-					character = '3';
-				if (digit == 4)
-					character = '4';
-				if (digit == 5)
-					character = '5';
-				if (digit == 6)
-					character = '6';
-				if (digit == 7)
-					character = '7';
-				if (digit == 8)
-					character = '8';
-				if (digit == 9)
-					character = '9';
+				char character = (char)(digit + '0');
 
 				buffer[--index] = character;
 				number = number / 10;

@@ -1,4 +1,4 @@
-﻿using static Loom.Common.Diagnostics.DiagnosticDescription;
+using static Loom.Common.Diagnostics.DiagnosticDescription;
 using Loom.Common.Diagnostics;
 using Loom.Parser.AST;
 using Loom.Parser.AST.Rules.Default;
@@ -68,6 +68,18 @@ public class UnresolvedTypeAnalyzer : Analyzer
 
             if (symbol == null)
                 Context.DiagnosticContext?.Report(UnresolvedType, type.Base.Location, type.Base.Text);
+        }
+    }
+
+    [Visitor]
+    public void Visit(CastExpressionNode node)
+    {
+        if (node.Type.Base.Type == Token.TokenType.Identifier)
+        {
+            var symbol = TypeResolver.Resolve(Context, node, node.Type.Base.Text);
+
+            if (symbol == null)
+                Context.DiagnosticContext?.Report(UnresolvedType, node.Type.Base.Location, node.Type.Base.Text);
         }
     }
 

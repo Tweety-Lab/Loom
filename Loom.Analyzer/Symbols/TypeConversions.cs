@@ -3,7 +3,7 @@ using System.Runtime.CompilerServices;
 namespace Loom.Analyzer.Symbols;
 
 /// <summary>
-/// The implicit conversions between <see cref="TypeSymbol"/>s.
+/// The implicit and explicit conversions between <see cref="TypeSymbol"/>s.
 /// </summary>
 public static class TypeConversions
 {
@@ -40,7 +40,26 @@ public static class TypeConversions
         if (source.KnownType == TypeSymbol.DefaultType.Void)
             return false;
 
-        // Casting check here
+        if (IsIntegerType(source.KnownType) && IsIntegerType(target.KnownType))
+            return true;
+
+        return false;
+    }
+
+    /// <summary> Whether a value of type <paramref name="source"/> can be explicitly cast to <paramref name="target"/>. </summary>
+    public static bool CanExplicitlyConvert(TypeSymbol? source, TypeSymbol? target)
+    {
+        if (source == null || target == null)
+            return false;
+
+        if (CanImplicitlyConvert(source, target))
+            return true;
+
+        if (source is ArrayTypeSymbol || target is ArrayTypeSymbol)
+            return source is ArrayTypeSymbol { ElementType: var sourceElement, Size: var sourceSize }
+                && target is ArrayTypeSymbol { ElementType: var targetElement, Size: var targetSize }
+                && sourceSize == targetSize
+                && CanExplicitlyConvert(sourceElement, targetElement);
 
         if (IsIntegerType(source.KnownType) && IsIntegerType(target.KnownType))
             return true;

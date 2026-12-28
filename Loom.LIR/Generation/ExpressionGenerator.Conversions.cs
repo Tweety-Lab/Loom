@@ -17,6 +17,8 @@ internal partial class ExpressionGenerator
         return EmitConversion(value, sourceType, targetType);
     }
 
+    private LIRValue EmitCast(CastExpressionNode node) => EmitValue(node.Expression, context.AnalysisContext.ExpressionTypes[node]);
+
     private LIRValue EmitConversion(LIRValue value, TypeSymbol source, TypeSymbol target) => (source, target) switch
     {
         ({ KnownType: TypeSymbol.DefaultType.Class }, { KnownType: TypeSymbol.DefaultType.Interface }) when TypeConversions.CanImplicitlyConvert(source, target) => EmitInterfaceConversion(value, source, target),

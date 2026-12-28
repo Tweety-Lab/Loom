@@ -1,4 +1,4 @@
-﻿using Loom.Analyzer.Symbols;
+using Loom.Analyzer.Symbols;
 using Loom.Parser.AST;
 using Loom.Parser.AST.Rules.Default;
 using System.Diagnostics.CodeAnalysis;
@@ -32,6 +32,9 @@ internal class TypeWalker : ASTWalker
 
         if (parent is PropertyDeclarationNode property)
             return Context.GetSymbol(property).As<PropertySymbol>()?.Type;
+
+        if (parent is CastExpressionNode cast && node == cast.Expression)
+            return TypeResolver.Resolve(Context, cast, cast.Type);
 
         if (parent is ReturnStatementNode && Context.FirstAncestorOrSelf<MethodDeclarationNode>(node) is { } method)
             return Context.GetSymbol(method).As<MethodSymbol>()?.ReturnType;
@@ -115,6 +118,13 @@ internal class TypeWalker : ASTWalker
     {
         TypeResolver.Resolve(Context, node, node.Type);
         Context.ExpressionTypes[node] = (TypeSymbol)Context.Binders.First().Value.Lookup("i64")!.First();
+    }
+
+    [Visitor]
+    public void Visit(CastExpressionNode node)
+    {
+        if (TypeResolver.Resolve(Context, node, node.Type) is { } type)
+            Context.ExpressionTypes[node] = type;
     }
 
     [Visitor]

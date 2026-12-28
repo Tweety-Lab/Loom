@@ -1,4 +1,4 @@
-﻿using static Loom.Common.Diagnostics.DiagnosticDescription;
+using static Loom.Common.Diagnostics.DiagnosticDescription;
 using Loom.Analyzer.Symbols;
 using Loom.Common.Diagnostics;
 using Loom.Parser.AST;
@@ -13,6 +13,7 @@ namespace Loom.Analyzer.Analyzers;
 public class TypeMismatchAnalyzer : Analyzer
 {
     public static DiagnosticDescription TypeMismatch = new($"LM{Code:D4}", Diagnostic.DiagnosticLevel.Error, "Cannot implicitly cast '{0}' to expected type '{1}'.");
+    public static DiagnosticDescription InvalidCast = new($"LM{Code:D4}", Diagnostic.DiagnosticLevel.Error, "Cannot cast '{0}' to '{1}'.");
     public static DiagnosticDescription UnexpectedValue = new($"LM{Code:D4}", Diagnostic.DiagnosticLevel.Error, "Cannot return a value from a method that returns void.");
     public static DiagnosticDescription MissingReturn = new($"LM{Code:D4}", Diagnostic.DiagnosticLevel.Error, "Method with return type '{0}' must return a value.");
 
@@ -89,6 +90,16 @@ public class TypeMismatchAnalyzer : Analyzer
     {
         if (Context.ExpressionTypes.TryGetValue(node.Target, out var targetType))
             Check(targetType, node.Value);
+    }
+
+    [Visitor]
+    public void Visit(CastExpressionNode node)
+    {
+        if (!Context.ExpressionTypes.TryGetValue(node.Expression, out var sourceType) || !Context.ExpressionTypes.TryGetValue(node, out var targetType))
+            return;
+
+        if (!TypeConversions.CanExplicitlyConvert(sourceType, targetType))
+            Context.DiagnosticContext?.Report(InvalidCast, node.Span.StartToken?.Location, sourceType.Name, targetType.Name);
     }
 
     [Visitor]

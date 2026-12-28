@@ -52,6 +52,7 @@ internal partial class ExpressionGenerator
         MemberAccessExpressionNode member => ResolveProperty(member) is { } memberProperty ? EmitPropertyGet(memberProperty, member, EmitPropertySelf(memberProperty, member)) : EmitVariableValue(member),
         InstanceCreationExpresssionNode creation => EmitInstanceCreation(creation),
         SizeOfExpressionNode sizeOf => EmitSizeOf(sizeOf),
+        CastExpressionNode cast => EmitCast(cast),
         IncrementExpressionNode increment => EmitIncrement(increment),
         _ => throw new Exception($"Unhandled expression: {node.GetType().Name}")
     };

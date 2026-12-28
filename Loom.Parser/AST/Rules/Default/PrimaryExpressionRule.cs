@@ -1,4 +1,4 @@
-﻿using static Loom.Parser.Tokenizer.Token;
+using static Loom.Parser.Tokenizer.Token;
 
 namespace Loom.Parser.AST.Rules.Default;
 
@@ -38,6 +38,9 @@ public class PrimaryExpressionRule : ParserRule<ExpressionNode>
 
         if (TryRunRule<SizeOfExpressionRule, SizeOfExpressionNode>(out var sizeOfExpression))
             return sizeOfExpression;
+
+        if (TryRunRule<ParenthesizedExpressionRule, ExpressionNode>(out var parenthesizedExpression))
+            return parenthesizedExpression;
 
         if (Parser.Reader.Current.Type is TokenType.Identifier or TokenType.Self)
             return new IdentifierNameNode(Parser.Reader.Advance());
