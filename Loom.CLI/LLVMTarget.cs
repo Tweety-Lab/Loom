@@ -1,5 +1,6 @@
 using LLVMSharp.Interop;
 using Loom.CodeGen.LLVM;
+using Loom.Common;
 using Loom.LIR;
 using Loom.LIR.Objects;
 using System.Runtime.InteropServices;
@@ -106,8 +107,8 @@ internal static class LLVMTarget
         return false;
     }
 
-    /// <summary> Creates a target machine for <paramref name="triple"/>. </summary>
-    public static bool TryCreateTargetMachine(string triple, out LLVMTargetMachineRef machine, out string? error)
+    /// <summary> Creates a target machine for <paramref name="triple"/> using the optimization level from <paramref name="settings"/>. </summary>
+    public static bool TryCreateTargetMachine(string triple, SettingsContext settings, out LLVMTargetMachineRef machine, out string? error)
     {
         error = null;
         machine = default;
@@ -122,7 +123,7 @@ internal static class LLVMTarget
             triple,
             "generic",
             string.Empty,
-            LLVMCodeGenOptLevel.LLVMCodeGenLevelDefault,
+            ToLLVMCodeGenOptLevel(settings.OptimizationLevel),
             LLVMRelocMode.LLVMRelocPIC,
             LLVMCodeModel.LLVMCodeModelDefault);
 
@@ -134,6 +135,16 @@ internal static class LLVMTarget
 
         return true;
     }
+
+    /// <summary> Maps a Loom <see cref="OptimizationLevel"/> to LLVM's code generation optimization level. </summary>
+    public static LLVMCodeGenOptLevel ToLLVMCodeGenOptLevel(OptimizationLevel level) => level switch
+    {
+        OptimizationLevel.None => LLVMCodeGenOptLevel.LLVMCodeGenLevelNone,
+        OptimizationLevel.Minimal => LLVMCodeGenOptLevel.LLVMCodeGenLevelLess,
+        OptimizationLevel.Default => LLVMCodeGenOptLevel.LLVMCodeGenLevelDefault,
+        OptimizationLevel.Aggressive => LLVMCodeGenOptLevel.LLVMCodeGenLevelAggressive,
+        _ => LLVMCodeGenOptLevel.LLVMCodeGenLevelDefault
+    };
 
     /// <summary> Applies <paramref name="triple"/> and the target data layout to <paramref name="module"/>. </summary>
     public static void SetModuleTarget(LLVMModuleRef module, LLVMTargetMachineRef machine, string triple)

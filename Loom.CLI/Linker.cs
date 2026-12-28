@@ -36,7 +36,7 @@ public sealed class Linker
         if (!LLVMTarget.TryVerify(module, out error))
             return false;
 
-        if (!LLVMTarget.TryCreateTargetMachine(TargetTriple, out LLVMTargetMachineRef machine, out error))
+        if (!LLVMTarget.TryCreateTargetMachine(TargetTriple, project.CompilationContext.SettingsContext, out LLVMTargetMachineRef machine, out error))
             return false;
 
         try

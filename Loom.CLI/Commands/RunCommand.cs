@@ -1,5 +1,6 @@
-﻿using Loom.Analyzer;
+using Loom.Analyzer;
 using Loom.CLI.JustInTime;
+using Loom.Common;
 using CommandLine;
 
 namespace Loom.CLI.Commands;
@@ -10,11 +11,19 @@ internal class RunCommand : Command
     [Option('p', "path")]
     public string Path { get; set; } = "./";
 
+    [Option("opt-level")]
+    public OptimizationLevel? OptimizationLevel { get; set; }
+
+    [Option("debug-info")]
+    public bool EmitDebugInfo { get; set; }
+
     /// <inheritdoc/>
     public override void Execute()
     {
         BuildCommand builder = new BuildCommand();
         builder.Path = Path;
+        builder.OptimizationLevel = OptimizationLevel;
+        builder.EmitDebugInfo = EmitDebugInfo;
 
         LoomProject? project = builder.Build(link: false);
         if (project == null)

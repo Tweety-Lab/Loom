@@ -16,4 +16,7 @@ public class CompilationContext
 
     /// <summary> The diagnostic results of the compilation. </summary>
     public DiagnosticContext DiagnosticContext { get; } = new();
+
+    /// <summary> Settings that control how the compilation is performed. </summary>
+    public SettingsContext SettingsContext { get; } = new();
 }

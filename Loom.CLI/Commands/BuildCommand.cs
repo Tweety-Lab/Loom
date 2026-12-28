@@ -1,5 +1,6 @@
-﻿using Loom.Analyzer;
+using Loom.Analyzer;
 using Loom.CLI.JustInTime;
+using Loom.Common;
 using Loom.Common.Diagnostics;
 using CommandLine;
 using System.Diagnostics.CodeAnalysis;
@@ -17,6 +18,12 @@ internal class BuildCommand : Command
 
     [Option('o', "output")]
     public string? Output { get; set; }
+
+    [Option("opt-level")]
+    public OptimizationLevel? OptimizationLevel { get; set; }
+
+    [Option("debug-info")]
+    public bool EmitDebugInfo { get; set; }
 
     /// <inheritdoc/>
     public override void Execute()
@@ -36,6 +43,9 @@ internal class BuildCommand : Command
             throw new Exception("Could not find a *.lmproj file at the given path.");
 
         LoomProject project = new LoomProject(lmprojPath);
+        project.CompilationContext.SettingsContext.OptimizationLevel = OptimizationLevel ?? project.CompilationContext.SettingsContext.OptimizationLevel;
+        project.CompilationContext.SettingsContext.EmitDebugInfo = EmitDebugInfo || project.CompilationContext.SettingsContext.EmitDebugInfo;
+
         if (project.Build() != LoomProject.BuildResult.Success)
         {
             PrintDiagnostics(project.CompilationContext.DiagnosticContext);
