@@ -11,15 +11,13 @@ namespace Loom.CLI.Linking;
 public sealed class Linker
 {
     /// <summary> The linker backends available to this linker, sorted by <see cref="ILinkerBackend.Order"/>. </summary>
-    internal IReadOnlyList<ILinkerBackend> Backends => backends;
+    internal IReadOnlyList<ILinkerBackend> Backends { get; } = [ new LLDLinkerBackend() ];
 
     /// <summary> The target triple this linker targets. </summary>
     public string TargetTriple { get; }
 
     /// <summary> The file extension for binaries produced for <see cref="TargetTriple"/>. </summary>
     public string OutputExtension { get; }
-
-    private readonly List<ILinkerBackend> backends = [ new LLDLinkerBackend() ];
 
     /// <summary> Initializes a new instance of the <see cref="Linker"/> class. </summary>
     /// <param name="target"> The target triple to compile for, or <see langword="null"/> to use the host target. </param>
@@ -35,7 +33,7 @@ public sealed class Linker
     {
         error = null;
 
-        if (backends.Count == 0)
+        if (Backends.Count == 0)
         {
             error = $"No linker backend supports target '{TargetTriple}'.";
             return false;
@@ -77,7 +75,7 @@ public sealed class Linker
                 if (!LLVMTarget.TryEmitObject(module, machine, objectPath, out error))
                     return false;
 
-                return TryInvokeBackends(backends, objectPath, fullOutputPath, out error);
+                return TryInvokeBackends(Backends, objectPath, fullOutputPath, out error);
             }
             finally
             {
@@ -123,9 +121,7 @@ public sealed class Linker
             return ".wasm";
 
         if (targetTriple.Contains("windows", StringComparison.OrdinalIgnoreCase) || targetTriple.Contains("msvc", StringComparison.OrdinalIgnoreCase) || targetTriple.Contains("mingw", StringComparison.OrdinalIgnoreCase))
-        {
             return ".exe";
-        }
 
         return string.Empty;
     }
