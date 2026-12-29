@@ -12,9 +12,14 @@ module Samples::ControlFlow
 			grade = 2;
 		}
 
+		// 'else' executes its body when the previous 'if' is false.
 		if (score >= 90)
 		{
 			grade = 3;
+		}
+		else
+		{
+			grade = 2;
 		}
 
 		// 'while' checks its condition before each loop.
