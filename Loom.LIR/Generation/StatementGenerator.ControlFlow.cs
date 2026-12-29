@@ -8,23 +8,38 @@ internal partial class StatementGenerator
     {
         var condition = EmitExpression(node.Expression);
         var thenBlock = Generator.CreateBlock("if.then");
+        var elseBlock = node.ElseBody is null ? null : Generator.CreateBlock("if.else");
         var continueBlock = Generator.CreateBlock("if.continue");
 
-        Generator.EmitCondBr(condition, thenBlock, continueBlock);
+        Generator.EmitCondBr(condition, thenBlock, elseBlock ?? continueBlock);
 
         Generator.SwitchTo(thenBlock);
-        BeginScope();
-
-        foreach (var content in node.Body.Contents)
-            if (content is StatementNode statementNode)
-                EmitStatement(statementNode);
-
-        EndScope();
+        EmitScopedBlock(node.Body);
 
         if (Generator.WritingBlock.Terminator == null)
             Generator.EmitBr(continueBlock);
 
+        if (elseBlock is not null)
+        {
+            Generator.SwitchTo(elseBlock);
+            EmitScopedBlock(node.ElseBody!);
+
+            if (Generator.WritingBlock.Terminator == null)
+                Generator.EmitBr(continueBlock);
+        }
+
         Generator.SwitchTo(continueBlock);
+    }
+
+    private void EmitScopedBlock(BlockNode block)
+    {
+        BeginScope();
+
+        foreach (var content in block.Contents)
+            if (content is StatementNode statementNode)
+                EmitStatement(statementNode);
+
+        EndScope();
     }
 
     private void EmitUnsafe(UnsafeStatementNode node)

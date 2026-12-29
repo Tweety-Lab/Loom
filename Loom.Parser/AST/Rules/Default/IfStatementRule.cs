@@ -2,10 +2,10 @@
 
 namespace Loom.Parser.AST.Rules.Default;
 
-public record IfStatementNode(ExpressionNode Expression, BlockNode Body) : StatementNode
+public record IfStatementNode(ExpressionNode Expression, BlockNode Body, BlockNode? ElseBody = null) : StatementNode
 {
     /// <inheritdoc/>
-    public override IEnumerable<ASTNode> Children => [Expression, Body];
+    public override IEnumerable<ASTNode> Children => ElseBody is null ? [Expression, Body] : [Expression, Body, ElseBody];
 }
 
 [ParserRule]
@@ -26,9 +26,19 @@ public class IfStatementRule : StatementParserRule
         var condition = RunRule<ExpressionRule, ExpressionNode>();
         Parser.Reader.Expect(TokenType.RParen); // )
 
-        if (!Parser.Reader.Check(TokenType.LBrace))
-            return new IfStatementNode(condition, new BlockNode([RunRule<StatementRule, StatementNode>()])); // Hacky single line conditionals
+        var body = ParseBranch();
 
-        return new IfStatementNode(condition, RunRule<MethodBlockRule, BlockNode>());
+        if (!Parser.Reader.Match(TokenType.Else))
+            return new IfStatementNode(condition, body);
+
+        return new IfStatementNode(condition, body, ParseBranch());
+    }
+
+    private BlockNode ParseBranch()
+    {
+        if (!Parser.Reader.Check(TokenType.LBrace))
+            return new BlockNode([RunRule<StatementRule, StatementNode>()]); // Hacky single line conditionals
+
+        return RunRule<MethodBlockRule, BlockNode>();
     }
 }

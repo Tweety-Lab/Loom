@@ -161,6 +161,7 @@ public class Token
         [Keyword("self")] Self,
 
         [Keyword("if")] If,
+        [Keyword("else")] Else,
         [Keyword("while")] While,
         [Keyword("for")] For,
 
