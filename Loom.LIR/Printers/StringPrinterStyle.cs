@@ -104,7 +104,7 @@ internal class StringPrinterStyle : ILIRPrinterStyle
         LIRCharType => "char",
         LIRByteType => "byte",
         LIRIntPtrType => "iptr",
-        LIRIntType i => $"i{i.Bits}",
+        LIRIntType i => $"{(i.Signed ? "i" : "ui")}{i.Bits}",
         LIRVoidType => "void",
         LIRBoolType => "bool",
         LIRPointerType p => $"{PrintType(p.PointeeType)}*",

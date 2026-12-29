@@ -46,6 +46,8 @@ internal partial class ExpressionGenerator
         _ => 0
     };
 
+    private static bool IsUnsignedIntegerType(LIRType type) => type is LIRByteType || type is LIRIntType { Signed: false };
+
     private static LIRType SelectCommonIntegerType(LIRType left, LIRType right)
     {
         int leftRank = IntegerRank(left);
@@ -54,7 +56,13 @@ internal partial class ExpressionGenerator
         if (leftRank != rightRank)
             return leftRank > rightRank ? left : right;
 
-        return left is LIRByteType ? right : left;
+        bool leftUnsigned = IsUnsignedIntegerType(left);
+        bool rightUnsigned = IsUnsignedIntegerType(right);
+
+        if (leftUnsigned != rightUnsigned)
+            return leftUnsigned ? left : right;
+
+        return left;
     }
 
     private LIRValue EmitIncrement(IncrementExpressionNode node)

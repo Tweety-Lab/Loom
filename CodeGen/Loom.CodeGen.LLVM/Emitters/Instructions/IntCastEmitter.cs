@@ -25,6 +25,11 @@ internal class IntCastEmitter : IInstructionEmitter
             return;
         }
 
-        context.ValueMap[instruction.Result] = !instruction.Operands[0].Type.IsSigned ? context.Builder.BuildZExtOrBitCast(value, targetType, "casttmp") : context.Builder.BuildIntCast(value, targetType, "casttmp");
+        int sourceBits = (int)value.TypeOf.IntWidth;
+        int targetBits = (int)targetType.IntWidth;
+
+        context.ValueMap[instruction.Result] = sourceBits > targetBits ? context.Builder.BuildTruncOrBitCast(value, targetType, "casttmp") : !instruction.Operands[0].Type.IsSigned
+                                                                                                                                            ? context.Builder.BuildZExtOrBitCast(value, targetType, "casttmp")
+                                                                                                                                            : context.Builder.BuildSExtOrBitCast(value, targetType, "casttmp");
     }
 }

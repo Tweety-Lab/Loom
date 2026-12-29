@@ -14,6 +14,11 @@ public abstract record LIRType
     public static readonly LIRIntType Int32 = new(32);
     public static readonly LIRIntType Int64 = new(64);
     public static readonly LIRIntType Int128 = new(128);
+    public static readonly LIRIntType UInt8 = new(8, false);
+    public static readonly LIRIntType UInt16 = new(16, false);
+    public static readonly LIRIntType UInt32 = new(32, false);
+    public static readonly LIRIntType UInt64 = new(64, false);
+    public static readonly LIRIntType UInt128 = new(128, false);
     public static readonly LIRIntPtrType IntPtr = new();
     public static readonly LIRVoidType Void = new();
     public static readonly LIRBoolType Boolean = new();

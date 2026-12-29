@@ -101,6 +101,11 @@ public class AnalysisContext
         rootTable.Define(new TypeSymbol("i32", TypeSymbol.DefaultType.I32) { IsValueType = true, IsExported = true });
         rootTable.Define(new TypeSymbol("i64", TypeSymbol.DefaultType.I64) { IsValueType = true, IsExported = true });
         rootTable.Define(new TypeSymbol("i128", TypeSymbol.DefaultType.I128) { IsValueType = true, IsExported = true });
+        rootTable.Define(new TypeSymbol("ui8", TypeSymbol.DefaultType.UI8) { IsValueType = true, IsExported = true });
+        rootTable.Define(new TypeSymbol("ui16", TypeSymbol.DefaultType.UI16) { IsValueType = true, IsExported = true });
+        rootTable.Define(new TypeSymbol("ui32", TypeSymbol.DefaultType.UI32) { IsValueType = true, IsExported = true });
+        rootTable.Define(new TypeSymbol("ui64", TypeSymbol.DefaultType.UI64) { IsValueType = true, IsExported = true });
+        rootTable.Define(new TypeSymbol("ui128", TypeSymbol.DefaultType.UI128) { IsValueType = true, IsExported = true });
         rootTable.Define(new TypeSymbol("iptr", TypeSymbol.DefaultType.IPtr) { IsValueType = true, IsExported = true });
         rootTable.Define(new TypeSymbol("bool", TypeSymbol.DefaultType.Bool) { IsValueType = true, IsExported = true });
         rootTable.Define(new TypeSymbol("char", TypeSymbol.DefaultType.Char) { IsValueType = true, IsExported = true });

@@ -229,15 +229,20 @@ internal class TypeWalker : ASTWalker
     }
 
     private static bool IsIntegerType(TypeSymbol.DefaultType type) =>
-        type is TypeSymbol.DefaultType.Byte or TypeSymbol.DefaultType.I8 or TypeSymbol.DefaultType.I16 or TypeSymbol.DefaultType.I32 or TypeSymbol.DefaultType.I64 or TypeSymbol.DefaultType.I128 or TypeSymbol.DefaultType.IPtr or TypeSymbol.DefaultType.Char;
+        type is TypeSymbol.DefaultType.Byte or TypeSymbol.DefaultType.I8 or TypeSymbol.DefaultType.I16 or TypeSymbol.DefaultType.I32 or TypeSymbol.DefaultType.I64 or TypeSymbol.DefaultType.I128
+            or TypeSymbol.DefaultType.UI8 or TypeSymbol.DefaultType.UI16 or TypeSymbol.DefaultType.UI32 or TypeSymbol.DefaultType.UI64 or TypeSymbol.DefaultType.UI128
+            or TypeSymbol.DefaultType.IPtr or TypeSymbol.DefaultType.Char;
+
+    private static bool IsUnsignedIntegerType(TypeSymbol.DefaultType type) =>
+        type is TypeSymbol.DefaultType.Byte or TypeSymbol.DefaultType.UI8 or TypeSymbol.DefaultType.UI16 or TypeSymbol.DefaultType.UI32 or TypeSymbol.DefaultType.UI64 or TypeSymbol.DefaultType.UI128;
 
     private static int IntegerRank(TypeSymbol.DefaultType type) => type switch
     {
-        TypeSymbol.DefaultType.Byte or TypeSymbol.DefaultType.I8 => 8,
-        TypeSymbol.DefaultType.I16 => 16,
-        TypeSymbol.DefaultType.I32 or TypeSymbol.DefaultType.Char => 32,
-        TypeSymbol.DefaultType.I64 or TypeSymbol.DefaultType.IPtr => 64,
-        TypeSymbol.DefaultType.I128 => 128,
+        TypeSymbol.DefaultType.Byte or TypeSymbol.DefaultType.I8 or TypeSymbol.DefaultType.UI8 => 8,
+        TypeSymbol.DefaultType.I16 or TypeSymbol.DefaultType.UI16 => 16,
+        TypeSymbol.DefaultType.I32 or TypeSymbol.DefaultType.UI32 or TypeSymbol.DefaultType.Char => 32,
+        TypeSymbol.DefaultType.I64 or TypeSymbol.DefaultType.UI64 or TypeSymbol.DefaultType.IPtr => 64,
+        TypeSymbol.DefaultType.I128 or TypeSymbol.DefaultType.UI128 => 128,
         _ => 0
     };
 
@@ -249,7 +254,13 @@ internal class TypeWalker : ASTWalker
         if (leftRank != rightRank)
             return leftRank > rightRank ? left : right;
 
-        return left.KnownType == TypeSymbol.DefaultType.Byte ? right : left;
+        bool leftUnsigned = IsUnsignedIntegerType(left.KnownType);
+        bool rightUnsigned = IsUnsignedIntegerType(right.KnownType);
+
+        if (leftUnsigned != rightUnsigned)
+            return leftUnsigned ? left : right;
+
+        return left;
     }
 
     [Visitor]
