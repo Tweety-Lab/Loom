@@ -88,7 +88,7 @@ public class Token
     {
         Identifier,
         DocumentComment,
-        Number,
+        NumberLiteral,
         CharacterLiteral,
         StringLiteral,
 

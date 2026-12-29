@@ -37,7 +37,7 @@ public class TypeRule : ParserRule<TypeNode>
         var arrayStart = Parser.Reader.Position;
         if (Parser.Reader.Match(TokenType.LBracket)) // [
         {
-            var size = Parser.Reader.Expect(TokenType.Number); // number
+            var size = Parser.Reader.Expect(TokenType.NumberLiteral); // number
             Parser.Reader.Expect(TokenType.RBracket); // ]
 
             arraySize = Parser.Complete(new ArraySizeSpecifierNode(size), arrayStart);
@@ -68,7 +68,7 @@ public class TypeRule : ParserRule<TypeNode>
         {
             offset++;
 
-            if (reader.Peek(offset).Type == TokenType.Number)
+            if (reader.Peek(offset).Type == TokenType.NumberLiteral)
                 offset++;
 
             if (reader.Peek(offset).Type == TokenType.RBracket)

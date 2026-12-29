@@ -16,7 +16,7 @@ public class NumberRule : TokenizerRule
         while (Reader.Peek() != -1 && char.IsDigit(Reader.PeekChar()))
             sb.Append((char)Reader.Read());
 
-        return CreateToken(Token.TokenType.Number, sb.ToString());
+        return CreateToken(Token.TokenType.NumberLiteral, sb.ToString());
     }
 }
 

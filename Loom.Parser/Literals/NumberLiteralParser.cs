@@ -23,7 +23,7 @@ public class NumberLiteralParser : ILiteralParser<int>
     {
         diagnostic = null;
 
-        if (token.Type != TokenType.Number)
+        if (token.Type != TokenType.NumberLiteral)
         {
             diagnostic = ExpectedNumber with { Format = $"Expected a number literal, found '{token.Text}'." };
             result = 0;

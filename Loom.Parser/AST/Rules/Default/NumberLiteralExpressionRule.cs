@@ -23,7 +23,7 @@ public class NumberLiteralExpressionRule : ParserRule<NumberLiteralNode>
     public NumberLiteralExpressionRule(LoomParser parser) : base(parser) { }
 
     /// <inheritdoc/>
-    public override NumberLiteralNode ParseNode() => ParseToken(Parser.Reader.Expect(TokenType.Number), negative: false);
+    public override NumberLiteralNode ParseNode() => ParseToken(Parser.Reader.Expect(TokenType.NumberLiteral), negative: false);
 
     public NumberLiteralNode ParseSigned(Token token, bool negative) => ParseToken(token, negative);
 

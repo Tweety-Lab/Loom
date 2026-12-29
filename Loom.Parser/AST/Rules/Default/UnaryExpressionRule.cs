@@ -34,7 +34,7 @@ public class UnaryExpressionRule : ParserRule<ExpressionNode>
         {
             var op = Parser.Reader.Advance();
 
-            if (Parser.Reader.Check(TokenType.Number))
+            if (Parser.Reader.Check(TokenType.NumberLiteral))
             {
                 var number = Parser.Reader.Advance();
                 return Parser.GetRule<NumberLiteralExpressionRule>().ParseSigned(number, negative: true);

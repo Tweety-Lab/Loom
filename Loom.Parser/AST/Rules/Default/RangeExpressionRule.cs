@@ -35,7 +35,7 @@ public class RangeExpressionRule : ParserRule<RangeExpressionNode>
     {
         if (Parser.Reader.Match(TokenType.Minus))
         {
-            var number = Parser.Reader.Expect(TokenType.Number);
+            var number = Parser.Reader.Expect(TokenType.NumberLiteral);
             return Parser.GetRule<NumberLiteralExpressionRule>().ParseSigned(number, negative: true);
         }
 

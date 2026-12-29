@@ -43,7 +43,7 @@ public class EnumDeclarationRule : TypeMemberParserRule
             if (Parser.Reader.Match(TokenType.Equals))
             {
                 var sign = Parser.Reader.Match(TokenType.Minus) ? "-" : "";
-                var number = Parser.Reader.Expect(TokenType.Number);
+                var number = Parser.Reader.Expect(TokenType.NumberLiteral);
                 if (!int.TryParse(sign + number.Text, out var parsed))
                 {
                     Parser.DiagnosticContext?.Report(InvalidEnumValue, number.Location);
