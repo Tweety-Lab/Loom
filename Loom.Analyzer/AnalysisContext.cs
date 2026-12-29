@@ -91,10 +91,16 @@ public class AnalysisContext
         var rootTable = new Symbols.Binder();
 
         // Built in types
+        // We double up on some types that are technically the same, byte == i8
+        // I justify this by saying types akin to "byte" carry enough intent to be unique
+        // We also dont typedef because we want to individually extend
         rootTable.Define(new TypeSymbol("void", TypeSymbol.DefaultType.Void));
         rootTable.Define(new TypeSymbol("byte", TypeSymbol.DefaultType.Byte) { IsValueType = true, IsExported = true });
+        rootTable.Define(new TypeSymbol("i8", TypeSymbol.DefaultType.I8) { IsValueType = true, IsExported = true });
+        rootTable.Define(new TypeSymbol("i16", TypeSymbol.DefaultType.I16) { IsValueType = true, IsExported = true });
         rootTable.Define(new TypeSymbol("i32", TypeSymbol.DefaultType.I32) { IsValueType = true, IsExported = true });
         rootTable.Define(new TypeSymbol("i64", TypeSymbol.DefaultType.I64) { IsValueType = true, IsExported = true });
+        rootTable.Define(new TypeSymbol("i128", TypeSymbol.DefaultType.I128) { IsValueType = true, IsExported = true });
         rootTable.Define(new TypeSymbol("iptr", TypeSymbol.DefaultType.IPtr) { IsValueType = true, IsExported = true });
         rootTable.Define(new TypeSymbol("bool", TypeSymbol.DefaultType.Bool) { IsValueType = true, IsExported = true });
         rootTable.Define(new TypeSymbol("char", TypeSymbol.DefaultType.Char) { IsValueType = true, IsExported = true });

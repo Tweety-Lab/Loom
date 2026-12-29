@@ -223,9 +223,33 @@ internal class TypeWalker : ASTWalker
             Context.ExpressionTypes[node] = returnType;
         else if (invocation.Candidates.Count == 0 && Context.ExpressionTypes.TryGetValue(node.Left, out var left)
             && Context.ExpressionTypes.TryGetValue(node.Right, out var right)
-            && left.KnownType is TypeSymbol.DefaultType.Byte or TypeSymbol.DefaultType.I32 or TypeSymbol.DefaultType.I64 or TypeSymbol.DefaultType.IPtr or TypeSymbol.DefaultType.Char
-            && right.KnownType is TypeSymbol.DefaultType.Byte or TypeSymbol.DefaultType.I32 or TypeSymbol.DefaultType.I64 or TypeSymbol.DefaultType.IPtr or TypeSymbol.DefaultType.Char)
-            Context.ExpressionTypes[node] = left.KnownType is TypeSymbol.DefaultType.I64 or TypeSymbol.DefaultType.IPtr || right.KnownType == TypeSymbol.DefaultType.Byte ? left : right;
+            && IsIntegerType(left.KnownType)
+            && IsIntegerType(right.KnownType))
+            Context.ExpressionTypes[node] = SelectCommonIntegerType(left, right);
+    }
+
+    private static bool IsIntegerType(TypeSymbol.DefaultType type) =>
+        type is TypeSymbol.DefaultType.Byte or TypeSymbol.DefaultType.I8 or TypeSymbol.DefaultType.I16 or TypeSymbol.DefaultType.I32 or TypeSymbol.DefaultType.I64 or TypeSymbol.DefaultType.I128 or TypeSymbol.DefaultType.IPtr or TypeSymbol.DefaultType.Char;
+
+    private static int IntegerRank(TypeSymbol.DefaultType type) => type switch
+    {
+        TypeSymbol.DefaultType.Byte or TypeSymbol.DefaultType.I8 => 8,
+        TypeSymbol.DefaultType.I16 => 16,
+        TypeSymbol.DefaultType.I32 or TypeSymbol.DefaultType.Char => 32,
+        TypeSymbol.DefaultType.I64 or TypeSymbol.DefaultType.IPtr => 64,
+        TypeSymbol.DefaultType.I128 => 128,
+        _ => 0
+    };
+
+    private static TypeSymbol SelectCommonIntegerType(TypeSymbol left, TypeSymbol right)
+    {
+        int leftRank = IntegerRank(left.KnownType);
+        int rightRank = IntegerRank(right.KnownType);
+
+        if (leftRank != rightRank)
+            return leftRank > rightRank ? left : right;
+
+        return left.KnownType == TypeSymbol.DefaultType.Byte ? right : left;
     }
 
     [Visitor]

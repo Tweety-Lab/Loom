@@ -44,6 +44,9 @@ internal class LLVMTranslationContext
             return aggregate;
         }
 
+        if (type is LIRIntType integer)
+            return LLVMTypeRef.CreateInt((uint)integer.Bits);
+
         throw type is LIRTypeParameter ? new InvalidOperationException($"Generic template containing '{type}' reached code generation; only instantiations may be translated.") : new InvalidOperationException($"Unhandled LIR type: {type.GetType().Name}");
     }
 

@@ -37,7 +37,25 @@ internal partial class ExpressionGenerator
         return Generator.EmitSizeOf(ASTGenerator.ConvertType(type, substitution));
     }
 
-    private static bool IsWide(LIRType type) => type is LIRIntPtrType or LIRIntType { Bits: > 32 };
+    private static int IntegerRank(LIRType type) => type switch
+    {
+        LIRByteType => 8,
+        LIRIntType integer => integer.Bits,
+        LIRIntPtrType => 64,
+        LIRCharType => 32,
+        _ => 0
+    };
+
+    private static LIRType SelectCommonIntegerType(LIRType left, LIRType right)
+    {
+        int leftRank = IntegerRank(left);
+        int rightRank = IntegerRank(right);
+
+        if (leftRank != rightRank)
+            return leftRank > rightRank ? left : right;
+
+        return left is LIRByteType ? right : left;
+    }
 
     private LIRValue EmitIncrement(IncrementExpressionNode node)
     {
@@ -78,7 +96,7 @@ internal partial class ExpressionGenerator
 
         if (left.Type != right.Type && LIRGenerator.IsIntegerType(left.Type) && LIRGenerator.IsIntegerType(right.Type))
         {
-            LIRType common = left.Type is LIRByteType ? right.Type : right.Type is LIRByteType ? left.Type : IsWide(left.Type) || !IsWide(right.Type) ? left.Type : right.Type;
+            LIRType common = SelectCommonIntegerType(left.Type, right.Type);
 
             left = Generator.EmitConvert(left, common);
             right = Generator.EmitConvert(right, common);

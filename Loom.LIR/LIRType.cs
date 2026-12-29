@@ -9,8 +9,11 @@ public abstract record LIRType
     /// <remarks> <see langword="false"/> when non-integer type. </remarks>
     public virtual bool IsSigned => false;
 
+    public static readonly LIRIntType Int8 = new(8);
+    public static readonly LIRIntType Int16 = new(16);
     public static readonly LIRIntType Int32 = new(32);
     public static readonly LIRIntType Int64 = new(64);
+    public static readonly LIRIntType Int128 = new(128);
     public static readonly LIRIntPtrType IntPtr = new();
     public static readonly LIRVoidType Void = new();
     public static readonly LIRBoolType Boolean = new();
