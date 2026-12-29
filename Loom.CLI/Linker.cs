@@ -25,19 +25,19 @@ public sealed class Linker
     {
         error = null;
 
-        if (!LLVMTarget.TryInitialize(out error))
+        if (!LLVMTarget.TryInitialize(TargetTriple, out error))
             return false;
-
-        if (!LLVMTarget.TryTranslate(project, out LLVMModuleRef module, out error))
-            return false;
-
-        using var ownedModule = module;
 
         if (!LLVMTarget.TryCreateTargetMachine(TargetTriple, project.CompilationContext.SettingsContext, out LLVMTargetMachineRef machine, out error))
             return false;
 
         try
         {
+            if (!LLVMTarget.TryTranslate(project, machine, out LLVMModuleRef module, out error))
+                return false;
+
+            using var ownedModule = module;
+
             LLVMTarget.SetModuleTarget(module, machine, TargetTriple);
 
             if (!TryAddEntryPoint(project, module, out error))

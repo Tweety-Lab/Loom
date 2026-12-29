@@ -8,30 +8,37 @@ namespace Loom.CLI;
 
 internal static class LLVMTarget
 {
+    private static readonly object InitializationLock = new();
+    private static bool initialized;
+
     /// <summary> The default target triple for the host platform. </summary>
     public static string DefaultTargetTriple => LLVMTargetRef.DefaultTriple;
 
-    /// <summary> Initializes the native LLVM target and assembly components. </summary>
+    /// <summary> Initializes LLVM for <paramref name="targetTriple"/> and its assembly components. </summary>
     /// <returns> <see langword="true"/> if initialization succeeded; otherwise, <see langword="false"/>. </returns>
-    public static bool TryInitialize(out string? error)
+    public static bool TryInitialize(string? targetTriple, out string? error)
     {
         error = null;
 
-        if (LLVM.InitializeNativeTarget() != 0)
+        lock (InitializationLock)
         {
-            error = "Failed to initialize the LLVM native target.";
-            return false;
+            if (!initialized)
+            {
+                LLVM.InitializeAllTargetInfos();
+                LLVM.InitializeAllTargets();
+                LLVM.InitializeAllTargetMCs();
+                LLVM.InitializeAllAsmPrinters();
+                LLVM.InitializeAllAsmParsers();
+                LLVM.InitializeAllDisassemblers();
+                initialized = true;
+            }
         }
 
-        if (LLVM.InitializeNativeAsmPrinter() != 0)
-        {
-            error = "Failed to initialize the LLVM native assembly printer.";
-            return false;
-        }
+        string triple = string.IsNullOrWhiteSpace(targetTriple) ? DefaultTargetTriple : targetTriple;
 
-        if (LLVM.InitializeNativeAsmParser() != 0)
+        if (!LLVMTargetRef.TryGetTargetFromTriple(triple, out _, out string targetError))
         {
-            error = "Failed to initialize the LLVM native assembly parser.";
+            error = $"Could not resolve target '{triple}': {targetError}";
             return false;
         }
 
@@ -39,23 +46,39 @@ internal static class LLVMTarget
     }
 
     /// <summary> Translates <paramref name="unit"/> into an LLVM module. </summary>
-    public static LLVMModuleRef Translate(LIRCompilationUnit unit)
+    public static LLVMModuleRef Translate(LIRCompilationUnit unit, uint bitness)
     {
-        LLVMTranslatorPass translator = new();
+        LLVMTranslatorPass translator = new(bitness);
         translator.Run(unit);
         return translator.Result;
     }
 
-    /// <summary> Translates all compilation units of <paramref name="project"/> into one LLVM module. </summary>
-    public static bool TryTranslate(LoomProject project, out LLVMModuleRef module, out string? error)
+    /// <summary> Gets the bitness, either 32 or 64, for <paramref name="machine"/>. </summary>
+    public static unsafe uint GetBitness(LLVMTargetMachineRef machine)
+    {
+        LLVMTargetDataRef dataLayout = machine.CreateTargetDataLayout();
+
+        try
+        {
+            return LLVM.PointerSize(dataLayout) * 8;
+        }
+        finally
+        {
+            LLVM.DisposeTargetData(dataLayout);
+        }
+    }
+
+    /// <summary> Translates all compilation units of <paramref name="project"/> into one LLVM module for <paramref name="machine"/>. </summary>
+    public static bool TryTranslate(LoomProject project, LLVMTargetMachineRef machine, out LLVMModuleRef module, out string? error)
     {
         error = null;
         module = default;
         bool hasModule = false;
+        uint bitness = GetBitness(machine);
 
         foreach (var unit in project.CompilationContext.CompilationUnits)
         {
-            LLVMModuleRef translated = Translate(unit);
+            LLVMModuleRef translated = Translate(unit, bitness);
 
             if (!hasModule)
             {

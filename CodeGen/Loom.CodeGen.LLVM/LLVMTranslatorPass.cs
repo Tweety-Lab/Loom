@@ -14,6 +14,21 @@ public class LLVMTranslatorPass : LIRLayeredPass
     /// <summary> The translated LLVM module, set after <see cref="Run"/> has completed. </summary>
     public LLVMModuleRef Result { get; private set; }
 
+    /// <summary> The bitness of the target being compiled for, either 32 or 64. </summary>
+    public uint Bitness { get; }
+
+    /// <summary> Initializes a translator for the host bitness. </summary>
+    public LLVMTranslatorPass() : this((uint)(System.IntPtr.Size * 8)) { }
+
+    /// <summary> Initializes a translator for a target with the given <paramref name="bitness"/>, either 32 or 64. </summary>
+    public LLVMTranslatorPass(uint bitness)
+    {
+        if (bitness is not (32 or 64))
+            throw new ArgumentOutOfRangeException(nameof(bitness), "Bitness must be 32 or 64.");
+
+        Bitness = bitness;
+    }
+
     private LLVMTranslationContext translationContext = null!;
     private FunctionEmitter functionEmitter = null!;
     private BlockEmitter blockEmitter = null!;
@@ -34,7 +49,7 @@ public class LLVMTranslatorPass : LIRLayeredPass
                 [LIRType.Int32] = LLVMTypeRef.Int32,
                 [LIRType.Int64] = LLVMTypeRef.Int64,
                 [LIRType.Char] = LLVMTypeRef.Int32,
-                [LIRType.IntPtr] = LLVMTypeRef.CreateIntPtr(LLVMTargetDataRef.FromStringRepresentation($"p:{System.IntPtr.Size * 8}:{System.IntPtr.Size * 8}:{System.IntPtr.Size * 8}")),
+                [LIRType.IntPtr] = LLVMTypeRef.CreateInt(Bitness),
             },
 
             Context = llvmContext,

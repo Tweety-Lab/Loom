@@ -16,7 +16,7 @@ public sealed class LLVMJITCompiler : IJITCompiler
     /// <inheritdoc/>
     public bool TryInitialize(LoomProject project)
     {
-        if (!LLVMTarget.TryInitialize(out _))
+        if (!LLVMTarget.TryInitialize(LLVMTarget.DefaultTargetTriple, out _))
             return false;
 
         Project = project;
@@ -32,25 +32,31 @@ public sealed class LLVMJITCompiler : IJITCompiler
             return false;
 
         LIRCompilationUnit unit = Project.CompilationContext.CompilationUnits.First(unit => unit.AllFunctions.Any(function => function.Name == LinkageNameResolver.LinkageName(method)));
-        LLVMModuleRef module = LLVMTarget.Translate(unit);
-        LLVMTarget.ApplySettings(module, Project.CompilationContext.SettingsContext);
 
-        if (LLVMTarget.TryCreateTargetMachine(LLVMTarget.DefaultTargetTriple, Project.CompilationContext.SettingsContext, out LLVMTargetMachineRef machine, out _))
+        if (!LLVMTarget.TryCreateTargetMachine(LLVMTarget.DefaultTargetTriple, Project.CompilationContext.SettingsContext, out LLVMTargetMachineRef machine, out string? targetError))
         {
-            try
-            {
-                LLVMTarget.SetModuleTarget(module, machine, LLVMTarget.DefaultTargetTriple);
+            Console.WriteLine(targetError);
+            return false;
+        }
 
-                if (!LLVMTarget.TryOptimize(module, machine, Project.CompilationContext.SettingsContext, out string? optimizeError))
-                {
-                    Console.WriteLine(optimizeError);
-                    return false;
-                }
-            }
-            finally
+        LLVMModuleRef module;
+
+        try
+        {
+            uint bitness = LLVMTarget.GetBitness(machine);
+            module = LLVMTarget.Translate(unit, bitness);
+            LLVMTarget.ApplySettings(module, Project.CompilationContext.SettingsContext);
+            LLVMTarget.SetModuleTarget(module, machine, LLVMTarget.DefaultTargetTriple);
+
+            if (!LLVMTarget.TryOptimize(module, machine, Project.CompilationContext.SettingsContext, out string? optimizeError))
             {
-                LLVMTarget.DisposeTargetMachine(machine);
+                Console.WriteLine(optimizeError);
+                return false;
             }
+        }
+        finally
+        {
+            LLVMTarget.DisposeTargetMachine(machine);
         }
 
         Console.WriteLine("===== LLVM IR =====");
