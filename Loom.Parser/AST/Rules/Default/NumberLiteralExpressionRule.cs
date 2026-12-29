@@ -1,4 +1,5 @@
 using Loom.Parser.Literals;
+using Loom.Parser.Tokenizer;
 using static Loom.Parser.Tokenizer.Token;
 
 namespace Loom.Parser.AST.Rules.Default;
@@ -22,11 +23,13 @@ public class NumberLiteralExpressionRule : ParserRule<NumberLiteralNode>
     public NumberLiteralExpressionRule(LoomParser parser) : base(parser) { }
 
     /// <inheritdoc/>
-    public override NumberLiteralNode ParseNode()
-    {
-        var token = Parser.Reader.Expect(TokenType.Number);
+    public override NumberLiteralNode ParseNode() => ParseToken(Parser.Reader.Expect(TokenType.Number), negative: false);
 
-        if (literalParser.TryParse(token, out var value, out var diagnostic))
+    public NumberLiteralNode ParseSigned(Token token, bool negative) => ParseToken(token, negative);
+
+    private NumberLiteralNode ParseToken(Token token, bool negative)
+    {
+        if (literalParser.TryParse(token, negative, out var value, out var diagnostic))
             return new NumberLiteralNode(value);
 
         if (diagnostic != null)

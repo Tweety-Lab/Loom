@@ -118,6 +118,9 @@ internal class OwnershipWalker : ASTVisitor
     public void Visit(InstanceCreationExpresssionNode node) => VisitArguments(node.Arguments, Context.GetSymbol(node).As<MethodSymbol>()?.Parameters);
 
     [Visitor]
+    public void Visit(UnaryExpressionNode node) => UseWithoutMove(node.Operand);
+
+    [Visitor]
     public void Visit(BinaryExpressionNode node)
     {
         if (Context.GetSymbol(node).Symbol is MethodSymbol { Kind: MethodSymbol.MethodKind.Operator } method)

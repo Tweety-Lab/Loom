@@ -287,6 +287,13 @@ internal class TypeWalker : ASTWalker
     }
 
     [Visitor]
+    public void Visit(UnaryExpressionNode node)
+    {
+        if (Context.ExpressionTypes.TryGetValue(node.Operand, out var type) && IsIntegerType(type.KnownType))
+            Context.ExpressionTypes[node] = type;
+    }
+
+    [Visitor]
     public void Visit(ArrayLiteralNode node)
     {
         if (ResolveContextualType(node) is ArrayTypeSymbol contextual)

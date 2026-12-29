@@ -54,6 +54,7 @@ internal partial class ExpressionGenerator
         SizeOfExpressionNode sizeOf => EmitSizeOf(sizeOf),
         CastExpressionNode cast => EmitCast(cast),
         IncrementExpressionNode increment => EmitIncrement(increment),
+        UnaryExpressionNode unary => EmitUnary(unary),
         _ => throw new Exception($"Unhandled expression: {node.GetType().Name}")
     };
 

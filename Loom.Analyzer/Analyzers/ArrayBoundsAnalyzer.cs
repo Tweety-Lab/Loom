@@ -50,7 +50,7 @@ public class ArrayBoundsAnalyzer : Analyzer
             return;
         }
 
-        if (node.Index is NumberLiteralNode literal && literal.Value >= array.Size)
+        if (node.Index is NumberLiteralNode literal && (literal.Value < 0 || literal.Value >= array.Size))
             Context.DiagnosticContext?.Report(IndexOutOfBounds, literal.Span.StartToken?.Location, literal.Value, name, array.Size);
     }
 

@@ -22,13 +22,24 @@ public class RangeExpressionRule : ParserRule<RangeExpressionNode>
     {
         // We cant make these expressions for now because this itself is an expression and thus causes infinite recursion
 
-        var start = RunRule<NumberLiteralExpressionRule, NumberLiteralNode>();
+        var start = ParseBound();
 
         Parser.Reader.Expect(TokenType.PeriodPeriod); // ..
 
-        var end = RunRule<NumberLiteralExpressionRule, NumberLiteralNode>();
+        var end = ParseBound();
 
         return new RangeExpressionNode(start, end);
+    }
+
+    private NumberLiteralNode ParseBound()
+    {
+        if (Parser.Reader.Match(TokenType.Minus))
+        {
+            var number = Parser.Reader.Expect(TokenType.Number);
+            return Parser.GetRule<NumberLiteralExpressionRule>().ParseSigned(number, negative: true);
+        }
+
+        return RunRule<NumberLiteralExpressionRule, NumberLiteralNode>();
     }
 }
 

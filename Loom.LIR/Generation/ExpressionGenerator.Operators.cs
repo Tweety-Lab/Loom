@@ -94,6 +94,20 @@ internal partial class ExpressionGenerator
         return op.Type == Parser.Tokenizer.Token.TokenType.PlusPlus ? Generator.EmitAdd(value, one) : Generator.EmitSub(value, one);
     }
 
+    private LIRValue EmitUnary(UnaryExpressionNode node)
+    {
+        if (node.Operator.Type != Parser.Tokenizer.Token.TokenType.Minus)
+            throw new Exception($"Unhandled unary operator: {node.Operator.Text}");
+
+        var operand = Emit(node.Operand);
+
+        if (!LIRGenerator.IsIntegerType(operand.Type))
+            throw new InvalidOperationException($"Unary '-' cannot be applied to '{operand.Type}'.");
+
+        var zero = Generator.EmitConvert(new LIRConstantIntValue(0), operand.Type);
+        return Generator.EmitSub(zero, operand);
+    }
+
     private LIRValue EmitBinary(BinaryExpressionNode node)
     {
         if (context.AnalysisContext.GetSymbol(node).Symbol is MethodSymbol { Kind: MethodSymbol.MethodKind.Operator } method)

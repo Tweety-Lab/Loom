@@ -9,6 +9,12 @@ public record IncrementExpressionNode(ExpressionNode Target, Token Operator, boo
     public override IEnumerable<ASTNode> Children => [Target];
 }
 
+public record UnaryExpressionNode(Token Operator, ExpressionNode Operand) : ExpressionNode(Span.Cover(Span.FromToken(Operator), Operand.Span))
+{
+    /// <inheritdoc/>
+    public override IEnumerable<ASTNode> Children => [Operand];
+}
+
 [ParserRule]
 public class UnaryExpressionRule : ParserRule<ExpressionNode>
 {
@@ -22,6 +28,19 @@ public class UnaryExpressionRule : ParserRule<ExpressionNode>
         {
             var op = Parser.Reader.Advance();
             return new IncrementExpressionNode(RunRule<UnaryExpressionRule, ExpressionNode>(), op, true);
+        }
+
+        if (Parser.Reader.Check(TokenType.Minus))
+        {
+            var op = Parser.Reader.Advance();
+
+            if (Parser.Reader.Check(TokenType.Number))
+            {
+                var number = Parser.Reader.Advance();
+                return Parser.GetRule<NumberLiteralExpressionRule>().ParseSigned(number, negative: true);
+            }
+
+            return new UnaryExpressionNode(op, RunRule<UnaryExpressionRule, ExpressionNode>());
         }
 
         if (Parser.Reader.Check(TokenType.LParen) && TryRunRule<CastExpressionRule, CastExpressionNode>(out var cast))
