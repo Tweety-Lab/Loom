@@ -24,6 +24,7 @@ public abstract record LIRType
     public static readonly LIRBoolType Boolean = new();
     public static readonly LIRCharType Char = new();
     public static readonly LIRByteType Byte = new();
+    public static readonly LIRFloatType Float32 = new(32);
     public static readonly LIRFloatType Float64 = new(64);
 }
 

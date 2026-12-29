@@ -47,7 +47,9 @@ internal class LLVMTranslationContext
         if (type is LIRIntType integer)
             return LLVMTypeRef.CreateInt((uint)integer.Bits);
 
-        // No way to do LLVMTypeRef.CreateFloat ?
+        if (type is LIRFloatType { Bits: 32 })
+            return LLVMTypeRef.Float;
+
         if (type is LIRFloatType { Bits: 64 })
             return LLVMTypeRef.Double;
 
@@ -85,6 +87,13 @@ internal class LLVMTranslationContext
         if (value is LIRConstantBoolValue boolConst)
         {
             var llvmVal = LLVMValueRef.CreateConstInt(TypeMap[boolConst.Type], boolConst.Value ? 1UL : 0UL);
+            ValueMap[value] = llvmVal;
+            return llvmVal;
+        }
+
+        if (value is LIRConstantFloatValue floatConst)
+        {
+            var llvmVal = LLVMValueRef.CreateConstReal(ResolveType(floatConst.Type), floatConst.Value);
             ValueMap[value] = llvmVal;
             return llvmVal;
         }

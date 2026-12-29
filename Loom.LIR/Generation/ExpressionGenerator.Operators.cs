@@ -94,12 +94,28 @@ internal partial class ExpressionGenerator
         return op.Type == Parser.Tokenizer.Token.TokenType.PlusPlus ? Generator.EmitAdd(value, one) : Generator.EmitSub(value, one);
     }
 
+    private static LIRType SelectCommonNumericType(LIRType left, LIRType right)
+    {
+        if (left is LIRFloatType || right is LIRFloatType)
+        {
+            if (left is LIRFloatType { Bits: >= 64 } || right is LIRFloatType { Bits: >= 64 })
+                return left is LIRFloatType { Bits: >= 64 } ? left : right;
+
+            return left is LIRFloatType ? left : right;
+        }
+
+        return SelectCommonIntegerType(left, right);
+    }
+
     private LIRValue EmitUnary(UnaryExpressionNode node)
     {
         if (node.Operator.Type != Parser.Tokenizer.Token.TokenType.Minus)
             throw new Exception($"Unhandled unary operator: {node.Operator.Text}");
 
         var operand = Emit(node.Operand);
+
+        if (operand.Type is LIRFloatType)
+            return Generator.EmitSub(new LIRConstantFloatValue(0, operand.Type), operand);
 
         if (!LIRGenerator.IsIntegerType(operand.Type))
             throw new InvalidOperationException($"Unary '-' cannot be applied to '{operand.Type}'.");
@@ -116,9 +132,9 @@ internal partial class ExpressionGenerator
         var left = Emit(node.Left);
         var right = Emit(node.Right);
 
-        if (left.Type != right.Type && LIRGenerator.IsIntegerType(left.Type) && LIRGenerator.IsIntegerType(right.Type))
+        if (left.Type != right.Type && LIRGenerator.IsNumericType(left.Type) && LIRGenerator.IsNumericType(right.Type))
         {
-            LIRType common = SelectCommonIntegerType(left.Type, right.Type);
+            LIRType common = SelectCommonNumericType(left.Type, right.Type);
 
             left = Generator.EmitConvert(left, common);
             right = Generator.EmitConvert(right, common);

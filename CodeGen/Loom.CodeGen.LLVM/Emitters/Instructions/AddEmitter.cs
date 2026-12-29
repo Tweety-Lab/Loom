@@ -22,7 +22,7 @@ internal class AddEmitter : IInstructionEmitter
         LLVMValueRef lhs = context.ResolveValue(instruction.Operands[0]);
         LLVMValueRef rhs = context.ResolveValue(instruction.Operands[1]);
 
-        LLVMValueRef result = context.Builder.BuildAdd(lhs, rhs, "addtmp");
+        LLVMValueRef result = instruction.Operands[0].Type is LIRFloatType ? context.Builder.BuildFAdd(lhs, rhs, "addtmp") : context.Builder.BuildAdd(lhs, rhs, "addtmp");
 
         context.ValueMap[instruction.Result] = result;
     }

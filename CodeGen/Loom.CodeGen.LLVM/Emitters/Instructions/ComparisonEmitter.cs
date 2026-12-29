@@ -5,7 +5,7 @@ using Loom.LIR.OpCodes;
 namespace Loom.CodeGen.LLVM.Emitters.Instructions;
 
 /// <summary>
-/// Base class for integer comparison emitters.
+/// Base class for integer and floating-point comparison emitters.
 /// </summary>
 internal abstract class ComparisonEmitter : IInstructionEmitter
 {
@@ -26,6 +26,23 @@ internal abstract class ComparisonEmitter : IInstructionEmitter
 
         LLVMValueRef lhs = context.ResolveValue(instruction.Operands[0]);
         LLVMValueRef rhs = context.ResolveValue(instruction.Operands[1]);
+
+        if (instruction.Operands[0].Type is LIRFloatType)
+        {
+            var realPredicate = Predicate switch
+            {
+                LLVMIntPredicate.LLVMIntEQ => LLVMRealPredicate.LLVMRealOEQ,
+                LLVMIntPredicate.LLVMIntNE => LLVMRealPredicate.LLVMRealUNE,
+                LLVMIntPredicate.LLVMIntSLT => LLVMRealPredicate.LLVMRealOLT,
+                LLVMIntPredicate.LLVMIntSGT => LLVMRealPredicate.LLVMRealOGT,
+                LLVMIntPredicate.LLVMIntSLE => LLVMRealPredicate.LLVMRealOLE,
+                LLVMIntPredicate.LLVMIntSGE => LLVMRealPredicate.LLVMRealOGE,
+                _ => throw new InvalidOperationException($"Unsupported floating-point comparison predicate: {Predicate}")
+            };
+
+            context.ValueMap[instruction.Result] = context.Builder.BuildFCmp(realPredicate, lhs, rhs, "cmptmp");
+            return;
+        }
 
         var predicate = !instruction.Operands[0].Type.IsSigned ? Predicate switch
         {

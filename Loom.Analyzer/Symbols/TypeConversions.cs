@@ -40,8 +40,8 @@ public static class TypeConversions
         if (source.KnownType == TypeSymbol.DefaultType.Void)
             return false;
 
-        if (IsIntegerType(source.KnownType) && IsIntegerType(target.KnownType))
-            return true;
+        if (IsNumericType(source.KnownType) && IsNumericType(target.KnownType))
+            return !(IsFloatType(source.KnownType) && IsIntegerType(target.KnownType));
 
         return false;
     }
@@ -61,7 +61,7 @@ public static class TypeConversions
                 && sourceSize == targetSize
                 && CanExplicitlyConvert(sourceElement, targetElement);
 
-        if (IsIntegerType(source.KnownType) && IsIntegerType(target.KnownType))
+        if (IsNumericType(source.KnownType) && IsNumericType(target.KnownType))
             return true;
 
         return false;
@@ -94,4 +94,8 @@ public static class TypeConversions
         TypeSymbol.DefaultType.Byte or TypeSymbol.DefaultType.I8 or TypeSymbol.DefaultType.I16 or TypeSymbol.DefaultType.I32 or TypeSymbol.DefaultType.I64 or TypeSymbol.DefaultType.I128 or TypeSymbol.DefaultType.UI8 or TypeSymbol.DefaultType.UI16 or TypeSymbol.DefaultType.UI32 or TypeSymbol.DefaultType.UI64 or TypeSymbol.DefaultType.UI128 or TypeSymbol.DefaultType.IPtr or TypeSymbol.DefaultType.Char => true,
         _ => false
     };
+
+    private static bool IsFloatType(TypeSymbol.DefaultType type) => type is TypeSymbol.DefaultType.F32 or TypeSymbol.DefaultType.F64;
+
+    private static bool IsNumericType(TypeSymbol.DefaultType type) => IsIntegerType(type) || IsFloatType(type);
 }

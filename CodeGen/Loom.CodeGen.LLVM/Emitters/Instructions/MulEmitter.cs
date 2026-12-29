@@ -22,7 +22,7 @@ internal class MulEmitter : IInstructionEmitter
         LLVMValueRef lhs = context.ResolveValue(instruction.Operands[0]);
         LLVMValueRef rhs = context.ResolveValue(instruction.Operands[1]);
 
-        LLVMValueRef result = context.Builder.BuildMul(lhs, rhs, "multmp");
+        LLVMValueRef result = instruction.Operands[0].Type is LIRFloatType ? context.Builder.BuildFMul(lhs, rhs, "multmp") : context.Builder.BuildMul(lhs, rhs, "multmp");
 
         context.ValueMap[instruction.Result] = result;
     }

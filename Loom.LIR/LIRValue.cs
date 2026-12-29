@@ -36,6 +36,21 @@ public class LIRConstantIntValue : LIRValue
     public LIRConstantIntValue(int value) => Value = value;
 }
 
+public class LIRConstantFloatValue : LIRValue
+{
+    public double Value { get; }
+
+    /// <inheritdoc/>
+    public override LIRType Type { get; }
+
+    /// <summary> Initializes a new instance of the <see cref="LIRConstantFloatValue"/> class. </summary>
+    public LIRConstantFloatValue(double value, LIRType? type = null)
+    {
+        Value = value;
+        Type = type ?? LIRType.Float64;
+    }
+}
+
 /// <summary>
 /// A single Unicode scalar value, e.g. U+0041 ('A').
 /// </summary>
@@ -102,6 +117,7 @@ public class LIRConstantArrayValue : LIRValue
         LIRConstantArrayValue array => array,
         LIRConstantCharValue character => character.Value,
         LIRConstantIntValue integer => integer.Value,
+        LIRConstantFloatValue real => real.Value,
         LIRConstantBoolValue boolean => boolean.Value,
         _ => element
     };

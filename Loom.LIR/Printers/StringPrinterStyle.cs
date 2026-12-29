@@ -126,6 +126,7 @@ internal class StringPrinterStyle : ILIRPrinterStyle
             LIRConstantArrayValue a => $"[{string.Join(", ", a.Elements.Select(PrintValue))}]",
             LIRVirtualTableValue table => $"{{ {string.Join(", ", table.Slots.Select((slot, index) => $"[{index}] @{slot.Member} = @{slot.Implementation.Name}"))} }}",
             LIRConstantIntValue c => $"{c.Value}",
+            LIRConstantFloatValue c => c.Value.ToString("R", System.Globalization.CultureInfo.InvariantCulture),
             LIRConstantBoolValue c => c.Value ? "true" : "false",
             LIRNullValue => "null",
             LIRDefaultValue d => $"default({PrintType(d.Type)})",

@@ -107,6 +107,9 @@ internal class TypeWalker : ASTWalker
     public void Visit(NumberLiteralNode node) => Context.ExpressionTypes[node] = (TypeSymbol)Context.Binders.First().Value.Lookup("i32")!.First();
 
     [Visitor]
+    public void Visit(DecimalLiteralNode node) => Context.ExpressionTypes[node] = (TypeSymbol)Context.Binders.First().Value.Lookup("f64")!.First();
+
+    [Visitor]
     public void Visit(DefaultExpressionNode node)
     {
         var type = node.Type is { } declared ? TypeResolver.Resolve(Context, node, declared) ?? ResolveContextualType(node) : ResolveContextualType(node);
@@ -223,9 +226,9 @@ internal class TypeWalker : ASTWalker
             Context.ExpressionTypes[node] = returnType;
         else if (invocation.Candidates.Count == 0 && Context.ExpressionTypes.TryGetValue(node.Left, out var left)
             && Context.ExpressionTypes.TryGetValue(node.Right, out var right)
-            && IsIntegerType(left.KnownType)
-            && IsIntegerType(right.KnownType))
-            Context.ExpressionTypes[node] = SelectCommonIntegerType(left, right);
+            && IsNumericType(left.KnownType)
+            && IsNumericType(right.KnownType))
+            Context.ExpressionTypes[node] = SelectCommonNumericType(left, right);
     }
 
     private static bool IsIntegerType(TypeSymbol.DefaultType type) =>
@@ -235,6 +238,23 @@ internal class TypeWalker : ASTWalker
 
     private static bool IsUnsignedIntegerType(TypeSymbol.DefaultType type) =>
         type is TypeSymbol.DefaultType.Byte or TypeSymbol.DefaultType.UI8 or TypeSymbol.DefaultType.UI16 or TypeSymbol.DefaultType.UI32 or TypeSymbol.DefaultType.UI64 or TypeSymbol.DefaultType.UI128;
+
+    private static bool IsFloatType(TypeSymbol.DefaultType type) => type is TypeSymbol.DefaultType.F32 or TypeSymbol.DefaultType.F64;
+
+    private static bool IsNumericType(TypeSymbol.DefaultType type) => IsIntegerType(type) || IsFloatType(type);
+
+    private static TypeSymbol SelectCommonNumericType(TypeSymbol left, TypeSymbol right)
+    {
+        if (IsFloatType(left.KnownType) || IsFloatType(right.KnownType))
+        {
+            if (left.KnownType == TypeSymbol.DefaultType.F64 || right.KnownType == TypeSymbol.DefaultType.F64)
+                return left.KnownType == TypeSymbol.DefaultType.F64 ? left : right;
+
+            return left.KnownType == TypeSymbol.DefaultType.F32 ? left : right;
+        }
+
+        return SelectCommonIntegerType(left, right);
+    }
 
     private static int IntegerRank(TypeSymbol.DefaultType type) => type switch
     {
@@ -289,7 +309,7 @@ internal class TypeWalker : ASTWalker
     [Visitor]
     public void Visit(UnaryExpressionNode node)
     {
-        if (Context.ExpressionTypes.TryGetValue(node.Operand, out var type) && IsIntegerType(type.KnownType))
+        if (Context.ExpressionTypes.TryGetValue(node.Operand, out var type) && IsNumericType(type.KnownType))
             Context.ExpressionTypes[node] = type;
     }
 

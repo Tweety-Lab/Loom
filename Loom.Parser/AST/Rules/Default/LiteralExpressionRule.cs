@@ -55,6 +55,9 @@ public class LiteralExpressionRule : ParserRule<LiteralExpressionNode>
         if (TryRunRule<NumberLiteralExpressionRule, NumberLiteralNode>(out var number))
             return number;
 
+        if (TryRunRule<DecimalLiteralExpressionRule, DecimalLiteralNode>(out var decimalLiteral))
+            return decimalLiteral;
+
         if (TryRunRule<DefaultExpressionRule, DefaultExpressionNode>(out var @default))
             return @default;
 

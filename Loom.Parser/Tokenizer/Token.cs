@@ -89,6 +89,7 @@ public class Token
         Identifier,
         DocumentComment,
         NumberLiteral,
+        DecimalLiteral,
         CharacterLiteral,
         StringLiteral,
 

@@ -143,6 +143,9 @@ public class LIRGenerator
         if (IsIntegerType(value.Type) && IsIntegerType(type))
             return Emit(LIROpCode.IntCast, type, value);
 
+        if (IsNumericType(value.Type) && IsNumericType(type))
+            return Emit(LIROpCode.FloatCast, type, value);
+
         if (value.Type is LIRPointerType && type is LIRIntPtrType)
             return Emit(LIROpCode.PtrToInt, type, value);
 
@@ -154,6 +157,12 @@ public class LIRGenerator
 
     /// <summary> Whether <paramref name="type"/> is one of the built-in integer types. </summary>
     public static bool IsIntegerType(LIRType type) => type is LIRByteType or LIRIntType or LIRIntPtrType or LIRCharType;
+
+    /// <summary> Whether <paramref name="type"/> is one of the built-in floating-point types. </summary>
+    public static bool IsFloatType(LIRType type) => type is LIRFloatType;
+
+    /// <summary> Whether <paramref name="type"/> is a built-in integer or floating-point type. </summary>
+    public static bool IsNumericType(LIRType type) => IsIntegerType(type) || IsFloatType(type);
 
     /// <summary> Emits a call using the target operand's function signature. </summary>
     public LIRTempValue EmitCall(LIRValue target, params LIRValue[] arguments) => EmitCallCore(target, null, arguments);

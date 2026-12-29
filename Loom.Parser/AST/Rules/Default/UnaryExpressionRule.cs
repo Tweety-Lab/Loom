@@ -40,6 +40,12 @@ public class UnaryExpressionRule : ParserRule<ExpressionNode>
                 return Parser.GetRule<NumberLiteralExpressionRule>().ParseSigned(number, negative: true);
             }
 
+            if (Parser.Reader.Check(TokenType.DecimalLiteral))
+            {
+                var number = Parser.Reader.Advance();
+                return Parser.GetRule<DecimalLiteralExpressionRule>().ParseSigned(number, negative: true);
+            }
+
             return new UnaryExpressionNode(op, RunRule<UnaryExpressionRule, ExpressionNode>());
         }
 
