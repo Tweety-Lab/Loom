@@ -17,7 +17,11 @@ public class InvalidStatementScopeAnalyzer : Analyzer
     [Visitor]
     public void Visit(StatementNode node)
     {
-        if (Context.FirstAncestorOrSelf<MethodDeclarationNode>(node) == null && Context.FirstAncestorOrSelf<ConstructorDeclarationNode>(node) == null && Context.FirstAncestorOrSelf<DestructorDeclarationNode>(node) == null && Context.FirstAncestorOrSelf<ModuleNode>(node) == null && Context.FirstAncestorOrSelf<OperatorDeclarationNode>(node) == null)
+        if (Context.FirstAncestorOrSelf<MethodDeclarationNode>(node) == null
+            && Context.FirstAncestorOrSelf<ConstructorDeclarationNode>(node) == null
+            && Context.FirstAncestorOrSelf<DestructorDeclarationNode>(node) == null
+            && Context.FirstAncestorOrSelf<OperatorDeclarationNode>(node) == null
+            && Context.FirstAncestorOrSelf<AccessorNode>(node) == null)
             Context.DiagnosticContext?.Report(InvalidStatementScope, node.Span.StartToken?.Location);
     }
 }

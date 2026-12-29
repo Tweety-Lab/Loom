@@ -11,10 +11,10 @@ internal partial class StatementGenerator
         public Dictionary<string, LIRTempValue?> Bindings { get; } = [];
     }
 
-    /// <summary> Opens a scope, collecting the unique values declared within it. </summary>
+    /// <summary> Opens a scope. </summary>
     public void BeginScope() => scopes.Push(new());
 
-    /// <summary> Closes the current scope, destroying its owned values in reverse declaration order. </summary>
+    /// <summary> Closes the current scope. </summary>
     public void EndScope()
     {
         var scope = scopes.Pop();

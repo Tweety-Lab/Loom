@@ -98,13 +98,7 @@ internal partial class StatementGenerator
         Generator.EmitCondBr(condition, bodyBlock, continueBlock);
 
         Generator.SwitchTo(bodyBlock);
-        BeginScope();
-
-        foreach (var content in node.Body.Contents)
-            if (content is StatementNode statementNode)
-                EmitStatement(statementNode);
-
-        EndScope();
+        EmitScopedBlock(node.Body);
 
         if (Generator.WritingBlock.Terminator == null)
             Generator.EmitBr(incrementorBlock);

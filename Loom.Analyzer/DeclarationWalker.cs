@@ -444,6 +444,40 @@ internal class DeclarationWalker : ASTVisitor
         VisitChildren(node);
     }
 
+    [Visitor]
+    public void Visit(IfStatementNode node)
+    {
+        Dispatch(node.Expression);
+        VisitScopedBlock(node.Body);
+
+        if (node.ElseBody is not null)
+            VisitScopedBlock(node.ElseBody);
+    }
+
+    [Visitor]
+    public void Visit(WhileStatementNode node)
+    {
+        Dispatch(node.Expression);
+        VisitScopedBlock(node.Body);
+    }
+
+    [Visitor]
+    public void Visit(ForStatementNode node)
+    {
+        WithScope(node, () =>
+        {
+            Dispatch(node.Initializer);
+            Dispatch(node.Condition);
+            Dispatch(node.Incrementor);
+            VisitScopedBlock(node.Body);
+        });
+    }
+
+    [Visitor]
+    public void Visit(UnsafeStatementNode node) => VisitScopedBlock(node.Body);
+
+    private void VisitScopedBlock(BlockNode block) => WithScope(block, () => VisitChildren(block));
+
     /// <inheritdoc/>
     protected override void OnUnhandled(ASTNode node) => VisitChildren(node);
 

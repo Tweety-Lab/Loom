@@ -34,6 +34,9 @@ public class UnresolvedOverloadAnalyzer : Analyzer
     [Visitor]
     public void Visit(CallExpressionNode node)
     {
+        if (node.Arguments.Any(argument => !Context.ExpressionTypes.ContainsKey(argument)))
+            return;
+
         if (OverloadResolver.Diagnose(Context, node) is not { } failure)
             return;
 
