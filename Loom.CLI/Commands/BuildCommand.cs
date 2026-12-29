@@ -3,6 +3,7 @@ using Loom.CLI.JustInTime;
 using Loom.Common;
 using Loom.Common.Diagnostics;
 using CommandLine;
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 
 namespace Loom.CLI.Commands;
@@ -35,6 +36,7 @@ internal class BuildCommand : Command
 
     public LoomProject? Build(bool link = true)
     {
+        Stopwatch stopwatch = Stopwatch.StartNew();
         string? lmprojPath = null;
 
         if (File.Exists(Path) && System.IO.Path.GetExtension(Path) == ".lmproj")
@@ -66,6 +68,8 @@ internal class BuildCommand : Command
             return null;
         }
 
+        stopwatch.Stop();
+        Console.WriteLine($"Compiled {project.Name} for {linker.TargetTriple} in {stopwatch.ElapsedMilliseconds}ms");
         return project;
     }
 

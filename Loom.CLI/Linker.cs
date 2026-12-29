@@ -1,9 +1,9 @@
 using LLVMSharp.Interop;
 using Loom.Analyzer;
 using Loom.Analyzer.Symbols;
+using Loom.Common;
 using Loom.LIR.Generation;
 using System.Diagnostics;
-using System.Runtime.InteropServices;
 
 namespace Loom.CLI;
 
@@ -26,6 +26,9 @@ public sealed class Linker
         error = null;
 
         if (!LLVMTarget.TryInitialize(TargetTriple, out error))
+            return false;
+
+        if (!TryGetLldFlavor(TargetTriple, out string flavor, out error))
             return false;
 
         if (!LLVMTarget.TryCreateTargetMachine(TargetTriple, project.CompilationContext.SettingsContext, out LLVMTargetMachineRef machine, out error))
@@ -54,14 +57,14 @@ public sealed class Linker
             if (!string.IsNullOrEmpty(outputDirectory))
                 Directory.CreateDirectory(outputDirectory);
 
-            string objectPath = Path.Combine(Path.GetTempPath(), $"{project.Name}-{Guid.NewGuid():N}{(OperatingSystem.IsWindows() ? ".obj" : ".o")}");
+            string objectPath = Path.Combine(Path.GetTempPath(), $"{project.Name}-{Guid.NewGuid():N}{(flavor == "link" ? ".obj" : ".o")}");
 
             try
             {
                 if (!LLVMTarget.TryEmitObject(module, machine, objectPath, out error))
                     return false;
 
-                return TryInvokePlatformLinker(objectPath, fullOutputPath, out error);
+                return TryInvokeLld(flavor, objectPath, fullOutputPath, out error);
             }
             finally
             {
@@ -138,29 +141,135 @@ public sealed class Linker
         return true;
     }
 
-    private static bool TryInvokePlatformLinker(string objectPath, string outputPath, out string? error) => OperatingSystem.IsWindows() ? TryInvokeMsvcLinker(objectPath, outputPath, out error) : TryInvokeUnixLinker(objectPath, outputPath, out error);
-
-    private static bool TryInvokeMsvcLinker(string objectPath, string outputPath, out string? error)
+    private bool TryInvokeLld(string flavor, string objectPath, string outputPath, out string? error)
     {
         error = null;
 
-        if (FindMsvcLinker() is not { } toolchain)
-        {
-            error = "Could not find the native MSVC linker.";
+        if (!TryGetLldPath(out string? lldPath, out error))
             return false;
-        }
 
-        ProcessStartInfo startInfo = new(toolchain.LinkerPath)
+        Console.WriteLine($"Linking with {Path.GetFileNameWithoutExtension(lldPath)} for {TargetTriple}...");
+
+        ProcessStartInfo startInfo = new(lldPath!)
         {
             RedirectStandardError = true,
             RedirectStandardOutput = true,
             UseShellExecute = false
         };
 
+        startInfo.ArgumentList.Add("-flavor");
+        startInfo.ArgumentList.Add(flavor);
+
+        bool argumentsAdded = flavor switch
+        {
+            "link" => TryAddCoffLinkerArguments(startInfo, objectPath, outputPath, out error),
+            "gnu" => TryAddGnuLinkerArguments(startInfo, objectPath, outputPath, out error),
+            "darwin" => TryAddDarwinLinkerArguments(startInfo, objectPath, outputPath, out error),
+            "wasm" => TryAddWasmLinkerArguments(startInfo, objectPath, outputPath, out error),
+            _ => throw new InvalidOperationException($"Unknown LLD flavor '{flavor}'.")
+        };
+
+        if (!argumentsAdded)
+            return false;
+
+        return RunLinker(lldPath!, startInfo, out error);
+    }
+
+    private static bool TryGetLldPath(out string? path, out string? error)
+    {
+        string fileName = OperatingSystem.IsWindows() ? "lld-link.exe" : "lld-link";
+        string[] candidates =
+        [
+            Path.Combine(AppContext.BaseDirectory, "tools", fileName),
+            Path.Combine(AppContext.BaseDirectory, fileName)
+        ];
+
+        path = candidates.FirstOrDefault(File.Exists);
+
+        if (path is not null)
+        {
+            error = null;
+            return true;
+        }
+
+        error = $"Could not find the bundled LLD linker '{fileName}'. Expected it at '{candidates[0]}'.";
+        return false;
+    }
+
+    private static bool TryGetLldFlavor(string targetTriple, out string flavor, out string? error)
+    {
+        error = null;
+
+        if (targetTriple.StartsWith("wasm", StringComparison.OrdinalIgnoreCase))
+        {
+            flavor = "wasm";
+            return true;
+        }
+
+        if (targetTriple.Contains("windows", StringComparison.OrdinalIgnoreCase) ||
+            targetTriple.Contains("msvc", StringComparison.OrdinalIgnoreCase) ||
+            targetTriple.Contains("mingw", StringComparison.OrdinalIgnoreCase))
+        {
+            flavor = "link";
+            return true;
+        }
+
+        if (targetTriple.Contains("darwin", StringComparison.OrdinalIgnoreCase) ||
+            targetTriple.Contains("apple", StringComparison.OrdinalIgnoreCase) ||
+            targetTriple.Contains("macos", StringComparison.OrdinalIgnoreCase))
+        {
+            flavor = "darwin";
+            return true;
+        }
+
+        if (targetTriple.Contains("linux", StringComparison.OrdinalIgnoreCase) ||
+            targetTriple.Contains("gnu", StringComparison.OrdinalIgnoreCase) ||
+            targetTriple.Contains("musl", StringComparison.OrdinalIgnoreCase) ||
+            targetTriple.Contains("freebsd", StringComparison.OrdinalIgnoreCase))
+        {
+            flavor = "gnu";
+            return true;
+        }
+
+        flavor = string.Empty;
+        error = $"Unsupported linker target '{targetTriple}'.";
+        return false;
+    }
+
+    private static string GetTripleArchitecture(string targetTriple) =>
+        targetTriple.Split('-', 2, StringSplitOptions.RemoveEmptyEntries)[0].ToLowerInvariant();
+
+    private bool TryAddCoffLinkerArguments(ProcessStartInfo startInfo, string objectPath, string outputPath, out string? error)
+    {
+        error = null;
+        string? architecture = GetTripleArchitecture(TargetTriple) switch
+        {
+            "x86_64" or "amd64" or "x64" => "x64",
+            "i386" or "i686" or "x86" => "x86",
+            "aarch64" or "arm64" => "arm64",
+            "arm" or "armv7" or "armv7a" => "arm",
+            _ => null
+        };
+
+        if (architecture is null)
+        {
+            error = $"Unsupported Windows architecture in target '{TargetTriple}'.";
+            return false;
+        }
+
+        List<string> libraryPaths = FindCoffLibraryPaths(architecture);
+
+        if (libraryPaths.Count == 0)
+        {
+            error = $"Could not find MSVC or Windows SDK libraries for architecture '{architecture}'. Install the Visual C++ tools or set the LIB environment variable.";
+            return false;
+        }
+
         startInfo.ArgumentList.Add("/NOLOGO");
         startInfo.ArgumentList.Add($"/OUT:{outputPath}");
+        startInfo.ArgumentList.Add($"/MACHINE:{architecture}");
 
-        foreach (var libraryPath in toolchain.LibraryPaths)
+        foreach (var libraryPath in libraryPaths)
             startInfo.ArgumentList.Add($"/LIBPATH:{libraryPath}");
 
         startInfo.ArgumentList.Add("libcmt.lib");
@@ -168,48 +277,252 @@ public sealed class Linker
         startInfo.ArgumentList.Add("kernel32.lib");
         startInfo.ArgumentList.Add(objectPath);
 
-        return RunLinker(toolchain.LinkerPath, startInfo, out error);
+        return true;
     }
 
-    private static bool TryInvokeUnixLinker(string objectPath, string outputPath, out string? error)
+    private static List<string> FindCoffLibraryPaths(string architecture)
+    {
+        List<string> libraryPaths = [];
+
+        foreach (var msvcRoot in FindMsvcRoots())
+        {
+            string msvcLibraryPath = Path.Combine(msvcRoot, "lib", architecture);
+
+            if (!Directory.Exists(msvcLibraryPath))
+                continue;
+
+            libraryPaths.Add(msvcLibraryPath);
+            break;
+        }
+
+        libraryPaths.AddRange(FindWindowsSdkLibraryPaths(architecture));
+
+        if (Environment.GetEnvironmentVariable("LIB") is { Length: > 0 } libraryEnvironment)
+            libraryPaths.AddRange(libraryEnvironment.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Where(Directory.Exists));
+
+        return libraryPaths.Distinct().ToList();
+    }
+
+    private bool TryAddGnuLinkerArguments(ProcessStartInfo startInfo, string objectPath, string outputPath, out string? error)
     {
         error = null;
-        List<string> candidates = [];
+        string architecture = GetTripleArchitecture(TargetTriple);
+        List<string> searchPaths = GetUnixLibrarySearchPaths(architecture);
+        string? crt1 = FindCrtStartupFile(searchPaths, out bool usePie);
 
-        if (Environment.GetEnvironmentVariable("CC") is { Length: > 0 } cc)
-            candidates.Add(cc);
-
-        candidates.Add("cc");
-        candidates.Add("gcc");
-
-        foreach (var candidate in candidates.Distinct())
+        if (crt1 is null)
         {
-            ProcessStartInfo startInfo = new(candidate)
+            error = $"Could not find C runtime startup files for target '{TargetTriple}'.";
+            return false;
+        }
+
+        string? crti = FindFile(searchPaths, "crti.o");
+        string? crtn = FindFile(searchPaths, "crtn.o");
+
+        if (crti is null || crtn is null)
+        {
+            error = $"Could not find C runtime startup files (crti.o/crtn.o) for target '{TargetTriple}'.";
+            return false;
+        }
+
+        startInfo.ArgumentList.Add("-o");
+        startInfo.ArgumentList.Add(outputPath);
+
+        if (usePie)
+            startInfo.ArgumentList.Add("-pie");
+
+        startInfo.ArgumentList.Add(objectPath);
+        startInfo.ArgumentList.Add(crt1);
+        startInfo.ArgumentList.Add(crti);
+
+        foreach (var searchPath in searchPaths)
+            startInfo.ArgumentList.Add($"-L{searchPath}");
+
+        startInfo.ArgumentList.Add("-lc");
+
+        if (FindDynamicLinker(architecture, searchPaths) is { } dynamicLinker)
+        {
+            startInfo.ArgumentList.Add("-dynamic-linker");
+            startInfo.ArgumentList.Add(dynamicLinker);
+        }
+
+        startInfo.ArgumentList.Add(crtn);
+
+        return true;
+    }
+
+    private bool TryAddDarwinLinkerArguments(ProcessStartInfo startInfo, string objectPath, string outputPath, out string? error)
+    {
+        error = null;
+        string? architecture = GetTripleArchitecture(TargetTriple) switch
+        {
+            "x86_64" or "amd64" or "x64" => "x86_64",
+            "aarch64" or "arm64" => "arm64",
+            "i386" or "i686" or "x86" => "i386",
+            _ => null
+        };
+
+        if (architecture is null)
+        {
+            error = $"Unsupported Darwin architecture in target '{TargetTriple}'.";
+            return false;
+        }
+
+        string? sdkPath = FindMacSdkPath();
+
+        startInfo.ArgumentList.Add("-o");
+        startInfo.ArgumentList.Add(outputPath);
+        startInfo.ArgumentList.Add("-arch");
+        startInfo.ArgumentList.Add(architecture);
+        startInfo.ArgumentList.Add("-e");
+        startInfo.ArgumentList.Add("_main");
+        startInfo.ArgumentList.Add(objectPath);
+
+        if (sdkPath is not null)
+        {
+            startInfo.ArgumentList.Add("-syslibroot");
+            startInfo.ArgumentList.Add(sdkPath);
+            startInfo.ArgumentList.Add("-L");
+            startInfo.ArgumentList.Add(Path.Combine(sdkPath, "usr", "lib"));
+            startInfo.ArgumentList.Add("-platform_version");
+            startInfo.ArgumentList.Add("macos");
+            startInfo.ArgumentList.Add("11.0");
+            startInfo.ArgumentList.Add("11.0");
+        }
+        else
+        {
+            startInfo.ArgumentList.Add("-L");
+            startInfo.ArgumentList.Add("/usr/lib");
+        }
+
+        startInfo.ArgumentList.Add("-lSystem");
+        return true;
+    }
+
+    private static bool TryAddWasmLinkerArguments(ProcessStartInfo startInfo, string objectPath, string outputPath, out string? error)
+    {
+        error = null;
+        startInfo.ArgumentList.Add("--no-entry");
+        startInfo.ArgumentList.Add("--allow-undefined");
+        startInfo.ArgumentList.Add("--export-all");
+        startInfo.ArgumentList.Add("--export-memory");
+        startInfo.ArgumentList.Add("--no-gc-sections");
+        startInfo.ArgumentList.Add("-o");
+        startInfo.ArgumentList.Add(outputPath);
+        startInfo.ArgumentList.Add(objectPath);
+        return true;
+    }
+
+    private static List<string> GetUnixLibrarySearchPaths(string architecture)
+    {
+        List<string> searchPaths = [];
+
+        if (Environment.GetEnvironmentVariable("LIBRARY_PATH") is { Length: > 0 } libraryPath)
+            searchPaths.AddRange(libraryPath.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+
+        string? multiarch = architecture switch
+        {
+            "x86_64" or "amd64" or "x64" => "x86_64-linux-gnu",
+            "aarch64" or "arm64" => "aarch64-linux-gnu",
+            "i386" or "i686" or "x86" => "i386-linux-gnu",
+            "arm" or "armv7" or "armv7a" => "arm-linux-gnueabihf",
+            "riscv64" => "riscv64-linux-gnu",
+            _ => null
+        };
+
+        if (multiarch is not null)
+        {
+            searchPaths.Add($"/usr/lib/{multiarch}");
+            searchPaths.Add($"/lib/{multiarch}");
+        }
+
+        searchPaths.Add("/usr/lib64");
+        searchPaths.Add("/usr/lib");
+        searchPaths.Add("/lib64");
+        searchPaths.Add("/lib");
+
+        return searchPaths.Distinct().Where(Directory.Exists).ToList();
+    }
+
+    private static string? FindCrtStartupFile(IEnumerable<string> searchPaths, out bool usePie)
+    {
+        usePie = false;
+
+        if (FindFile(searchPaths, "crt1.o") is { } crt1)
+            return crt1;
+
+        if (FindFile(searchPaths, "Scrt1.o") is { } scrt1)
+        {
+            usePie = true;
+            return scrt1;
+        }
+
+        return null;
+    }
+
+    private static string? FindFile(IEnumerable<string> searchPaths, string fileName)
+    {
+        foreach (var searchPath in searchPaths)
+        {
+            string candidate = Path.Combine(searchPath, fileName);
+
+            if (File.Exists(candidate))
+                return candidate;
+        }
+
+        return null;
+    }
+
+    private static string? FindDynamicLinker(string architecture, IEnumerable<string> searchPaths)
+    {
+        string[] candidates = architecture switch
+        {
+            "x86_64" or "amd64" or "x64" => ["ld-linux-x86-64.so.2"],
+            "aarch64" or "arm64" => ["ld-linux-aarch64.so.1"],
+            "i386" or "i686" or "x86" => ["ld-linux.so.2"],
+            "arm" or "armv7" or "armv7a" => ["ld-linux-armhf.so.3", "ld-linux.so.3"],
+            "riscv64" => ["ld-linux-riscv64-lp64d.so.1"],
+            _ => []
+        };
+
+        foreach (var candidate in candidates)
+        {
+            if (FindFile(searchPaths, candidate) is { } path)
+                return path;
+        }
+
+        return null;
+    }
+
+    private static string? FindMacSdkPath()
+    {
+        if (Environment.GetEnvironmentVariable("SDKROOT") is { Length: > 0 } sdkRoot && Directory.Exists(sdkRoot))
+            return sdkRoot;
+
+        if (OperatingSystem.IsMacOS())
+        {
+            ProcessStartInfo startInfo = new("xcrun")
             {
-                RedirectStandardError = true,
                 RedirectStandardOutput = true,
+                RedirectStandardError = true,
                 UseShellExecute = false
             };
 
-            startInfo.ArgumentList.Add(objectPath);
-            startInfo.ArgumentList.Add("-o");
-            startInfo.ArgumentList.Add(outputPath);
+            startInfo.ArgumentList.Add("--sdk");
+            startInfo.ArgumentList.Add("macosx");
+            startInfo.ArgumentList.Add("--show-sdk-path");
 
-            if (!TryRunProcess(startInfo, out int exitCode, out string standardOutput, out string standardError))
-                continue;
-
-            if (exitCode != 0)
-            {
-                string message = string.IsNullOrEmpty(standardError) ? standardOutput : standardError;
-                error = string.IsNullOrEmpty(message) ? $"Linker '{candidate}' exited with code {exitCode}." : message;
-                return false;
-            }
-
-            return true;
+            if (TryRunProcess(startInfo, out int exitCode, out string output, out _) && exitCode == 0 && Directory.Exists(output))
+                return output;
         }
 
-        error = "Could not find a native linker.";
-        return false;
+        string[] candidates =
+        [
+            "/Applications/Xcode.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX.sdk",
+            "/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk"
+        ];
+
+        return candidates.FirstOrDefault(Directory.Exists);
     }
 
     private static bool RunLinker(string executable, ProcessStartInfo startInfo, out string? error)
@@ -230,63 +543,6 @@ public sealed class Linker
         }
 
         return true;
-    }
-
-    private static (string LinkerPath, IEnumerable<string> LibraryPaths)? FindMsvcLinker()
-    {
-        string architecture = RuntimeInformation.ProcessArchitecture switch
-        {
-            Architecture.Arm64 => "arm64",
-            Architecture.X86 => "x86",
-            _ => "x64"
-        };
-
-        foreach (var msvcRoot in FindMsvcRoots())
-        {
-            string? linkerPath = FindLinkerUnder(msvcRoot, architecture);
-            if (linkerPath == null)
-                continue;
-
-            List<string> libraryPaths = [];
-            string msvcLibraryPath = Path.Combine(msvcRoot, "lib", architecture);
-            if (Directory.Exists(msvcLibraryPath))
-                libraryPaths.Add(msvcLibraryPath);
-
-            libraryPaths.AddRange(FindWindowsSdkLibraryPaths(architecture));
-
-            if (Environment.GetEnvironmentVariable("LIB") is { Length: > 0 } libraryEnvironment)
-                libraryPaths.AddRange(libraryEnvironment.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Where(Directory.Exists));
-
-            return (linkerPath, libraryPaths.Distinct());
-        }
-
-        string? pathLinker = FindOnPath("link.exe");
-        if (pathLinker != null)
-        {
-            List<string> libraryPaths = [];
-            if (Environment.GetEnvironmentVariable("LIB") is { Length: > 0 } libraryEnvironment)
-                libraryPaths.AddRange(libraryEnvironment.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Where(Directory.Exists));
-
-            return (pathLinker, libraryPaths);
-        }
-
-        return null;
-    }
-
-    private static string? FindOnPath(string executable)
-    {
-        string? path = Environment.GetEnvironmentVariable("PATH");
-        if (string.IsNullOrEmpty(path))
-            return null;
-
-        foreach (var directory in path.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-        {
-            string candidate = Path.Combine(directory, executable);
-            if (File.Exists(candidate))
-                return candidate;
-        }
-
-        return null;
     }
 
     private static IEnumerable<string> FindMsvcRoots()
@@ -326,22 +582,6 @@ public sealed class Linker
                 }
             }
         }
-    }
-
-    private static string? FindLinkerUnder(string msvcRoot, string architecture)
-    {
-        string binPath = Path.Combine(msvcRoot, "bin");
-        if (!Directory.Exists(binPath))
-            return null;
-
-        foreach (var host in Directory.EnumerateDirectories(binPath, "Host*").OrderByDescending(path => Path.GetFileName(path), StringComparer.OrdinalIgnoreCase))
-        {
-            string candidate = Path.Combine(host, architecture, "link.exe");
-            if (File.Exists(candidate))
-                return candidate;
-        }
-
-        return null;
     }
 
     private static IEnumerable<string> FindWindowsSdkLibraryPaths(string architecture)
