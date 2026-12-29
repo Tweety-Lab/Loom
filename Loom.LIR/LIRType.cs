@@ -24,6 +24,7 @@ public abstract record LIRType
     public static readonly LIRBoolType Boolean = new();
     public static readonly LIRCharType Char = new();
     public static readonly LIRByteType Byte = new();
+    public static readonly LIRFloatType Float64 = new(64);
 }
 
 public record LIRIntType(int Bits, bool Signed = true) : LIRType
@@ -48,6 +49,7 @@ public record LIRCharType() : LIRType
 }
 
 public record LIRByteType() : LIRType;
+public record LIRFloatType(int Bits) : LIRType;
 
 public record LIRPointerType(LIRType PointeeType) : LIRType;
 public record LIRArrayType(LIRType ElementType, int Size) : LIRType;

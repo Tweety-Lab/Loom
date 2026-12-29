@@ -56,6 +56,7 @@ public class LLVMTranslatorPass : LIRLayeredPass
                 [LIRType.UInt32] = LLVMTypeRef.Int32,
                 [LIRType.UInt64] = LLVMTypeRef.Int64,
                 [LIRType.UInt128] = LLVMTypeRef.CreateInt(128),
+                [LIRType.Float64] = LLVMTypeRef.Double,
                 [LIRType.Char] = LLVMTypeRef.Int32,
                 [LIRType.IntPtr] = LLVMTypeRef.CreateInt(Bitness),
             },

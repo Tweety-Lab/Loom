@@ -130,6 +130,7 @@ public class TypeSymbol : Symbol, IExportableSymbol, IGenericSymbol
         UI64,
         UI128,
         IPtr,
+        F64,
         Bool,
         Char,
         Struct,

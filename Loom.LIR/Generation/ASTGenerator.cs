@@ -85,6 +85,7 @@ public class ASTGenerator
             TypeSymbol.DefaultType.UI32 => LIRType.UInt32,
             TypeSymbol.DefaultType.UI64 => LIRType.UInt64,
             TypeSymbol.DefaultType.UI128 => LIRType.UInt128,
+            TypeSymbol.DefaultType.F64 => LIRType.Float64,
             TypeSymbol.DefaultType.Char => LIRType.Char,
             TypeSymbol.DefaultType.IPtr => LIRType.IntPtr,
             TypeSymbol.DefaultType.Struct => new LIRTypeDeclarationType(type.FullyQualifiedName, true),
