@@ -16,11 +16,18 @@ public sealed class Linker
     /// <summary> The target triple this linker targets. </summary>
     public string TargetTriple { get; }
 
+    /// <summary> The file extension for binaries produced for <see cref="TargetTriple"/>. </summary>
+    public string OutputExtension { get; }
+
     private readonly List<ILinkerBackend> backends = [ new LLDLinkerBackend() ];
 
     /// <summary> Initializes a new instance of the <see cref="Linker"/> class. </summary>
     /// <param name="target"> The target triple to compile for, or <see langword="null"/> to use the host target. </param>
-    public Linker(string? target = null) => TargetTriple = string.IsNullOrWhiteSpace(target) ? LLVMTarget.DefaultTargetTriple : target;
+    public Linker(string? target = null)
+    {
+        TargetTriple = string.IsNullOrWhiteSpace(target) ? LLVMTarget.DefaultTargetTriple : target;
+        OutputExtension = GetOutputExtension(TargetTriple);
+    }
 
     /// <summary> Links <paramref name="project"/> into an executable at <paramref name="outputPath"/>. </summary>
     /// <returns> <see langword="true"/> if linking succeeded; otherwise, <see langword="false"/>. </returns>
@@ -108,6 +115,19 @@ public sealed class Linker
         };
 
         return false;
+    }
+
+    private static string GetOutputExtension(string targetTriple)
+    {
+        if (targetTriple.StartsWith("wasm", StringComparison.OrdinalIgnoreCase))
+            return ".wasm";
+
+        if (targetTriple.Contains("windows", StringComparison.OrdinalIgnoreCase) || targetTriple.Contains("msvc", StringComparison.OrdinalIgnoreCase) || targetTriple.Contains("mingw", StringComparison.OrdinalIgnoreCase))
+        {
+            return ".exe";
+        }
+
+        return string.Empty;
     }
 
     private static string GetObjectExtension(string targetTriple) =>

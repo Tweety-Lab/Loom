@@ -2,9 +2,6 @@ using System.Diagnostics;
 
 namespace Loom.CLI.Linking;
 
-/// <summary>
-/// Links targets using the bundled LLD linker.
-/// </summary>
 internal sealed class LLDLinkerBackend : ILinkerBackend
 {
     /// <inheritdoc/>

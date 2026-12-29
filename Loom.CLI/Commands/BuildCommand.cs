@@ -59,7 +59,7 @@ internal class BuildCommand : Command
             return project;
 
         Linker linker = new(Target);
-        string outputPath = Output is null ? System.IO.Path.Combine(project.ProjectDirectory, "bin", project.Name + (OperatingSystem.IsWindows() ? ".exe" : string.Empty)) : System.IO.Path.GetFullPath(Output);
+        string outputPath = Output is null ? System.IO.Path.Combine(project.ProjectDirectory, "bin", project.Name + linker.OutputExtension) : System.IO.Path.GetFullPath(Output);
 
         if (!linker.TryLink(project, outputPath, out string? error))
         {
