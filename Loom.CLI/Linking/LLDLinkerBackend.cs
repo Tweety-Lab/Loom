@@ -1,154 +1,24 @@
-using LLVMSharp.Interop;
-using Loom.Analyzer;
-using Loom.Analyzer.Symbols;
-using Loom.Common;
-using Loom.LIR.Generation;
 using System.Diagnostics;
 
-namespace Loom.CLI;
+namespace Loom.CLI.Linking;
 
 /// <summary>
-/// Links a <see cref="LoomProject"/> into a native output.
+/// Links targets using the bundled LLD linker.
 /// </summary>
-public sealed class Linker
+internal sealed class LLDLinkerBackend : ILinkerBackend
 {
-    /// <summary> The target triple this linker targets. </summary>
-    public string TargetTriple { get; }
-
-    /// <summary> Initializes a new instance of the <see cref="Linker"/> class. </summary>
-    /// <param name="target"> The target triple to compile for, or <see langword="null"/> to use the host target. </param>
-    public Linker(string? target = null) => TargetTriple = string.IsNullOrWhiteSpace(target) ? LLVMTarget.DefaultTargetTriple : target;
-
-    /// <summary> Links <paramref name="project"/> into an executable at <paramref name="outputPath"/>. </summary>
-    /// <returns> <see langword="true"/> if linking succeeded; otherwise, <see langword="false"/>. </returns>
-    public bool TryLink(LoomProject project, string outputPath, out string? error)
+    /// <inheritdoc/>
+    public bool TryLink(string targetTriple, string objectPath, string outputPath, out string? error)
     {
         error = null;
 
-        if (!LLVMTarget.TryInitialize(TargetTriple, out error))
+        if (!TryGetLldFlavor(targetTriple, out string flavor, out error))
             return false;
-
-        if (!TryGetLldFlavor(TargetTriple, out string flavor, out error))
-            return false;
-
-        if (!LLVMTarget.TryCreateTargetMachine(TargetTriple, project.CompilationContext.SettingsContext, out LLVMTargetMachineRef machine, out error))
-            return false;
-
-        try
-        {
-            if (!LLVMTarget.TryTranslate(project, machine, out LLVMModuleRef module, out error))
-                return false;
-
-            using var ownedModule = module;
-
-            LLVMTarget.SetModuleTarget(module, machine, TargetTriple);
-
-            if (!TryAddEntryPoint(project, module, out error))
-                return false;
-
-            if (!LLVMTarget.TryOptimize(module, machine, project.CompilationContext.SettingsContext, out error))
-                return false;
-
-            if (!LLVMTarget.TryVerify(module, out error))
-                return false;
-
-            string fullOutputPath = Path.GetFullPath(outputPath);
-            string? outputDirectory = Path.GetDirectoryName(fullOutputPath);
-            if (!string.IsNullOrEmpty(outputDirectory))
-                Directory.CreateDirectory(outputDirectory);
-
-            string objectPath = Path.Combine(Path.GetTempPath(), $"{project.Name}-{Guid.NewGuid():N}{(flavor == "link" ? ".obj" : ".o")}");
-
-            try
-            {
-                if (!LLVMTarget.TryEmitObject(module, machine, objectPath, out error))
-                    return false;
-
-                return TryInvokeLld(flavor, objectPath, fullOutputPath, out error);
-            }
-            finally
-            {
-                if (File.Exists(objectPath))
-                    File.Delete(objectPath);
-            }
-        }
-        finally
-        {
-            LLVMTarget.DisposeTargetMachine(machine);
-        }
-    }
-
-    private static bool TryAddEntryPoint(LoomProject project, LLVMModuleRef module, out string? error)
-    {
-        error = null;
-
-        if (project.CompilationContext.AnalysisContext.EntryPoint is not { } entryPoint)
-        {
-            error = "The project does not declare an entry point.";
-            return false;
-        }
-
-        if (entryPoint.Parameters.Count != 0)
-        {
-            error = "The entry point must not declare parameters.";
-            return false;
-        }
-
-        bool returnsValue = entryPoint.ReturnType?.KnownType == TypeSymbol.DefaultType.I32;
-        bool returnsVoid = entryPoint.ReturnType?.KnownType == TypeSymbol.DefaultType.Void;
-
-        if (!returnsValue && !returnsVoid)
-        {
-            error = "The entry point must return 'i32' or 'void'.";
-            return false;
-        }
-
-        string name = LinkageNameResolver.LinkageName(entryPoint);
-        LLVMValueRef entry = module.GetNamedFunction(name);
-
-        if (entry.Handle == IntPtr.Zero)
-        {
-            error = $"Could not find entry point function '{name}'.";
-            return false;
-        }
-
-        if (module.GetNamedFunction("main").Handle != IntPtr.Zero)
-            return true;
-
-        LLVMValueRef main = module.AddFunction("main", LLVMTypeRef.CreateFunction(LLVMTypeRef.Int32, []));
-        LLVMBasicBlockRef body = main.AppendBasicBlock("entry");
-        LLVMBuilderRef builder = module.Context.CreateBuilder();
-        builder.PositionAtEnd(body);
-
-        LLVMTypeRef entryType;
-
-        unsafe
-        {
-            entryType = LLVM.GlobalGetValueType(entry);
-        }
-
-        if (returnsValue)
-        {
-            LLVMValueRef result = builder.BuildCall2(entryType, entry, Array.Empty<LLVMValueRef>(), "result");
-            builder.BuildRet(result);
-        }
-        else
-        {
-            builder.BuildCall2(entryType, entry, Array.Empty<LLVMValueRef>(), string.Empty);
-            builder.BuildRet(LLVMValueRef.CreateConstInt(LLVMTypeRef.Int32, 0));
-        }
-
-        return true;
-    }
-
-    private bool TryInvokeLld(string flavor, string objectPath, string outputPath, out string? error)
-    {
-        error = null;
 
         if (!TryGetLldPath(out string? lldPath, out error))
             return false;
 
-        Console.WriteLine($"Linking with {Path.GetFileNameWithoutExtension(lldPath)} for {TargetTriple}...");
+        Console.WriteLine($"Linking with {Path.GetFileNameWithoutExtension(lldPath)} for {targetTriple}...");
 
         ProcessStartInfo startInfo = new(lldPath!)
         {
@@ -162,9 +32,9 @@ public sealed class Linker
 
         bool argumentsAdded = flavor switch
         {
-            "link" => TryAddCoffLinkerArguments(startInfo, objectPath, outputPath, out error),
-            "gnu" => TryAddGnuLinkerArguments(startInfo, objectPath, outputPath, out error),
-            "darwin" => TryAddDarwinLinkerArguments(startInfo, objectPath, outputPath, out error),
+            "link" => TryAddCoffLinkerArguments(targetTriple, startInfo, objectPath, outputPath, out error),
+            "gnu" => TryAddGnuLinkerArguments(targetTriple, startInfo, objectPath, outputPath, out error),
+            "darwin" => TryAddDarwinLinkerArguments(targetTriple, startInfo, objectPath, outputPath, out error),
             "wasm" => TryAddWasmLinkerArguments(startInfo, objectPath, outputPath, out error),
             _ => throw new InvalidOperationException($"Unknown LLD flavor '{flavor}'.")
         };
@@ -236,13 +106,12 @@ public sealed class Linker
         return false;
     }
 
-    private static string GetTripleArchitecture(string targetTriple) =>
-        targetTriple.Split('-', 2, StringSplitOptions.RemoveEmptyEntries)[0].ToLowerInvariant();
+    private static string GetTripleArchitecture(string targetTriple) => targetTriple.Split('-', 2, StringSplitOptions.RemoveEmptyEntries)[0].ToLowerInvariant();
 
-    private bool TryAddCoffLinkerArguments(ProcessStartInfo startInfo, string objectPath, string outputPath, out string? error)
+    private static bool TryAddCoffLinkerArguments(string targetTriple, ProcessStartInfo startInfo, string objectPath, string outputPath, out string? error)
     {
         error = null;
-        string? architecture = GetTripleArchitecture(TargetTriple) switch
+        string? architecture = GetTripleArchitecture(targetTriple) switch
         {
             "x86_64" or "amd64" or "x64" => "x64",
             "i386" or "i686" or "x86" => "x86",
@@ -253,7 +122,7 @@ public sealed class Linker
 
         if (architecture is null)
         {
-            error = $"Unsupported Windows architecture in target '{TargetTriple}'.";
+            error = $"Unsupported Windows architecture in target '{targetTriple}'.";
             return false;
         }
 
@@ -303,16 +172,16 @@ public sealed class Linker
         return libraryPaths.Distinct().ToList();
     }
 
-    private bool TryAddGnuLinkerArguments(ProcessStartInfo startInfo, string objectPath, string outputPath, out string? error)
+    private static bool TryAddGnuLinkerArguments(string targetTriple, ProcessStartInfo startInfo, string objectPath, string outputPath, out string? error)
     {
         error = null;
-        string architecture = GetTripleArchitecture(TargetTriple);
+        string architecture = GetTripleArchitecture(targetTriple);
         List<string> searchPaths = GetUnixLibrarySearchPaths(architecture);
         string? crt1 = FindCrtStartupFile(searchPaths, out bool usePie);
 
         if (crt1 is null)
         {
-            error = $"Could not find C runtime startup files for target '{TargetTriple}'.";
+            error = $"Could not find C runtime startup files for target '{targetTriple}'.";
             return false;
         }
 
@@ -321,7 +190,7 @@ public sealed class Linker
 
         if (crti is null || crtn is null)
         {
-            error = $"Could not find C runtime startup files (crti.o/crtn.o) for target '{TargetTriple}'.";
+            error = $"Could not find C runtime startup files (crti.o/crtn.o) for target '{targetTriple}'.";
             return false;
         }
 
@@ -351,10 +220,10 @@ public sealed class Linker
         return true;
     }
 
-    private bool TryAddDarwinLinkerArguments(ProcessStartInfo startInfo, string objectPath, string outputPath, out string? error)
+    private static bool TryAddDarwinLinkerArguments(string targetTriple, ProcessStartInfo startInfo, string objectPath, string outputPath, out string? error)
     {
         error = null;
-        string? architecture = GetTripleArchitecture(TargetTriple) switch
+        string? architecture = GetTripleArchitecture(targetTriple) switch
         {
             "x86_64" or "amd64" or "x64" => "x86_64",
             "aarch64" or "arm64" => "arm64",
@@ -364,7 +233,7 @@ public sealed class Linker
 
         if (architecture is null)
         {
-            error = $"Unsupported Darwin architecture in target '{TargetTriple}'.";
+            error = $"Unsupported Darwin architecture in target '{targetTriple}'.";
             return false;
         }
 

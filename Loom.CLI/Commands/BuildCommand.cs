@@ -1,5 +1,6 @@
 using Loom.Analyzer;
 using Loom.CLI.JustInTime;
+using Loom.CLI.Linking;
 using Loom.Common;
 using Loom.Common.Diagnostics;
 using CommandLine;
