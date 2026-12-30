@@ -42,10 +42,10 @@ module Samples::Primitives
 		char zeroCharacter = default;
 
 		// 'sizeof' gives a type's size in bytes.
-		i32 byteSize = sizeof(byte);
-		i32 intSize = sizeof(i32);
-		i32 longSize = sizeof(i64);
-		i32 pointerSize = sizeof(iptr);
+		i64 byteSize = sizeof(byte);
+		i64 intSize = sizeof(i32);
+		i64 longSize = sizeof(i64);
+		i64 pointerSize = sizeof(iptr);
 
 		// Primitives are value types.
 		i32 original = 5;
