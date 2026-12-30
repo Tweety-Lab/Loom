@@ -10,16 +10,17 @@ module Samples::Primitives
 		bool isEqual = 10 == 10;
 
 		// 'byte' stores an 8-bit integer value.
-		byte small = 255;
+		byte small = (byte)255;
 
 		// 'i32' and 'i64' store signed 32-bit and 64-bit integers.
 		i32 count = 42;
 		i32 negative = 0 - 42;
 		i64 large = 2000000000;
 
-		// Integer values can be converted to another integer type on assignment.
+		// Integer values implicitly cast to another integer type only when no data can be lost.
 		i64 widened = count;
 		i32 fromByte = small;
+		i32 narrowed = (i32)widened;
 
 		// 'char' represents a character, written in single quotes.
 		char letter = 'L';

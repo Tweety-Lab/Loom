@@ -41,7 +41,7 @@ public static class TypeConversions
             return false;
 
         if (IsNumericType(source.KnownType) && IsNumericType(target.KnownType))
-            return !(IsFloatType(source.KnownType) && IsIntegerType(target.KnownType));
+            return IsLosslessNumericConversion(source.KnownType, target.KnownType);
 
         return false;
     }
@@ -95,7 +95,55 @@ public static class TypeConversions
         _ => false
     };
 
+    private static bool IsUnsignedIntegerType(TypeSymbol.DefaultType type) => type is TypeSymbol.DefaultType.Byte or TypeSymbol.DefaultType.UI8 or TypeSymbol.DefaultType.UI16 or TypeSymbol.DefaultType.UI32 or TypeSymbol.DefaultType.UI64 or TypeSymbol.DefaultType.UI128;
+
     private static bool IsFloatType(TypeSymbol.DefaultType type) => type is TypeSymbol.DefaultType.F32 or TypeSymbol.DefaultType.F64;
 
     private static bool IsNumericType(TypeSymbol.DefaultType type) => IsIntegerType(type) || IsFloatType(type);
+
+    private static bool IsLosslessNumericConversion(TypeSymbol.DefaultType source, TypeSymbol.DefaultType target)
+    {
+        if (IsIntegerType(source) && IsIntegerType(target))
+        {
+            int sourceRank = GetIntegerRank(source);
+            int targetRank = GetIntegerRank(target);
+            bool sourceUnsigned = IsUnsignedIntegerType(source);
+            bool targetUnsigned = IsUnsignedIntegerType(target);
+
+            if (sourceUnsigned == targetUnsigned)
+                return sourceRank <= targetRank;
+
+            return sourceUnsigned && !targetUnsigned && sourceRank < targetRank;
+        }
+
+        if (IsFloatType(source) && IsFloatType(target))
+            return GetFloatRank(source) <= GetFloatRank(target);
+
+        if (IsIntegerType(source) && IsFloatType(target))
+        {
+            int precision = target == TypeSymbol.DefaultType.F32 ? 24 : 53;
+            int integerRank = GetIntegerRank(source);
+
+            return IsUnsignedIntegerType(source) ? integerRank <= precision : integerRank <= precision + 1;
+        }
+
+        return false;
+    }
+
+    private static int GetIntegerRank(TypeSymbol.DefaultType type) => type switch
+    {
+        TypeSymbol.DefaultType.Byte or TypeSymbol.DefaultType.I8 or TypeSymbol.DefaultType.UI8 => 8,
+        TypeSymbol.DefaultType.I16 or TypeSymbol.DefaultType.UI16 => 16,
+        TypeSymbol.DefaultType.I32 or TypeSymbol.DefaultType.UI32 or TypeSymbol.DefaultType.Char => 32,
+        TypeSymbol.DefaultType.I64 or TypeSymbol.DefaultType.UI64 or TypeSymbol.DefaultType.IPtr => 64,
+        TypeSymbol.DefaultType.I128 or TypeSymbol.DefaultType.UI128 => 128,
+        _ => 0
+    };
+
+    private static int GetFloatRank(TypeSymbol.DefaultType type) => type switch
+    {
+        TypeSymbol.DefaultType.F32 => 32,
+        TypeSymbol.DefaultType.F64 => 64,
+        _ => 0
+    };
 }
